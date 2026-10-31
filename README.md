@@ -1,0 +1,124 @@
+# KAIST IS593 - IoT Security: Ambient Light Sensor (ALS) Toolkit
+
+A toolkit for streaming, visualizing, and analyzing real-time ambient light sensor (ALS) data from Android devices, designed for side-channel and sensor covert-channel security experiments.
+
+---
+
+## Architecture Overview
+
+```
+IS593_IoT_Security/
+├── pyproject.toml             # Project metadata, dependencies, and CLI script entry points
+├── requirements.txt           # Standard pip requirements file
+├── README.md                  # This file
+│
+├── als_streamer/              # Hardware acquisition tools
+│   ├── als_sdk_streamer.py    # Public Android SensorManager API streamer (via app_process)
+│   ├── als_sysfs_streamer.py  # Direct kernel sysfs driver streamer (RGBW raw channels)
+│   ├── helpers/               # Java source & build utilities
+│   │   ├── build_dex.py       # Automated javac + R8/D8 Dalvik bytecode compiler
+│   │   └── java/
+│   │       └── LightStreamer.java # Public SensorEventListener Java source
+│   ├── api/                   # Build helper interface
+│   └── build/                 # Compiled Dalvik bytecode (light_streamer.dex)
+│
+└── web_app/                   # Real-Time FastAPI Web Dashboard
+    ├── app.py                 # FastAPI app, REST endpoints, and CLI launcher
+    ├── bridge.py              # Async ALS ingestion bridge & statistical engine
+    ├── config.py              # Server defaults and paths
+    └── static/                # Frontend dashboard assets
+        ├── index.html         # Live monitoring dashboard
+        ├── favicon.svg        # Browser icon
+        ├── css/style.css      # Dark-mode responsive styling
+        └── js/
+            ├── chart_manager.js # Chart.js rolling window controller
+            └── app.js         # SSE client & statistical calculations
+```
+
+---
+
+## Teammate Quickstart
+
+### Prerequisites
+1. **Python**: Python `>= 3.10` (Python 3.11, 3.12, or 3.13 recommended)
+2. **Android Debug Bridge (ADB)**: Available on `PATH` (`adb devices`)
+3. **Java JDK** *(optional, only needed if modifying `LightStreamer.java`)*: JDK 8+ with `javac` and `java` on `PATH`
+
+---
+
+### Step 1: Clone & Environment Setup
+
+#### Option A: Using `uv` (Recommended - Ultra Fast)
+If you have [`uv`](https://docs.astral.sh/uv/) installed:
+```powershell
+# Clone the repository
+git clone <REPO_URL>
+cd IS593_IoT_Security
+
+# Install all dependencies and project CLI tools automatically
+uv sync
+```
+
+#### Option B: Using Standard Python & `pip`
+```powershell
+# Create and activate a virtual environment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1    # On Windows PowerShell
+# source .venv/bin/activate     # On Linux / macOS
+
+# Install dependencies
+pip install -r requirements.txt
+pip install -e .
+```
+
+---
+
+### Step 2: Running the Applications
+
+#### 1. Real-Time Web Dashboard
+
+* **With Physical Phone Connected** (USB debugging enabled):
+  ```powershell
+  python web_app/app.py
+  # or using the CLI command:
+  als-web
+  ```
+
+* **In Simulation Mode** (No phone needed, generates realistic ambient fluctuations & noise):
+  ```powershell
+  python web_app/app.py --mock
+  # or with automatic browser opening:
+  python web_app/app.py --mock --open
+  ```
+
+* **Access the Dashboard & API**:
+  - **Live Web Interface**: [http://127.0.0.1:8080](http://127.0.0.1:8080)
+  - **Interactive OpenAPI/Swagger Docs**: [http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs)
+
+---
+
+#### 2. Command-Line Streamers
+
+* **Stream via Android SensorManager SDK (standard app behaviour)**:
+  ```powershell
+  python als_streamer/als_sdk_streamer.py --csv session.csv
+  # or using CLI command:
+  als-stream --csv session.csv
+  ```
+
+* **Stream via Sysfs Driver Directly (RGBW raw channels, requires root/su)**:
+  ```powershell
+  python als_streamer/als_sysfs_streamer.py --su --interval 0.2 --csv raw_channels.csv
+  # or using CLI command:
+  als-sysfs --su --interval 0.2
+  ```
+
+---
+
+## Features & Capabilities
+
+- **FastAPI Backend**: Native async event generator streaming Server-Sent Events (SSE) at $\approx 5\text{ Hz}$.
+- **Online Statistical Metrics**: Mean ($\mu$), sample standard deviation ($\sigma$), min/max span, relative variation ($\%$), dynamic Hz rate.
+- **Configurable Time-Series Visualizer**: Live rolling window toggles (`10s`, `30s`, `60s`, `2m`, `All`).
+- **Data Export**: Immediate CSV recording download via the UI or `GET /api/export`.
+- **Zero-Config Teammate Onboarding**: Clean dependency manifests (`pyproject.toml`, `requirements.txt`).
