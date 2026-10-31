@@ -22,12 +22,9 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 try:
-    from helpers.build_dex import build
+    from als_streamer.helpers.build_dex import build
 except ImportError:
-    try:
-        from als_streamer.helpers.build_dex import build
-    except ImportError:
-        from build_dex import build
+    from helpers.build_dex import build
 
 DEX_REMOTE = "/data/local/tmp/light_streamer.dex"
 
@@ -45,6 +42,8 @@ def stream(serial=None, duration=None):
                   f"CLASSPATH={DEX_REMOTE} exec app_process /data/local/tmp LightStreamer")
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
         start = time.time()
+        if proc.stdout is None:
+            return
         for line in proc.stdout:
             line = line.strip()
             if line.startswith("DATA:"):
@@ -69,7 +68,8 @@ def open_csv_sink(path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    doc_desc = (__doc__ or "").strip().split("\n")[0]
+    ap = argparse.ArgumentParser(description=doc_desc)
     ap.add_argument("--serial")
     ap.add_argument("--csv", help="also append samples to this CSV file")
     ap.add_argument("--duration", type=float, help="stop after N seconds")

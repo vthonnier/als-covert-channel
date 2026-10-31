@@ -43,6 +43,8 @@ def stream(serial=None, interval=0.2, use_su=False, duration=None):
     cmd = adb_cmd(serial, "shell", shell)
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
         start = time.time()
+        if proc.stdout is None:
+            return
         for line in proc.stdout:
             line = line.strip()
             if not line:
@@ -73,7 +75,8 @@ def open_csv_sink(path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    doc_desc = (__doc__ or "").strip().split("\n")[0]
+    ap = argparse.ArgumentParser(description=doc_desc)
     ap.add_argument("--serial")
     ap.add_argument("--su", action="store_true", help="read via su -c (rooted phone)")
     ap.add_argument("--interval", type=float, default=0.2, help="poll period in s")
