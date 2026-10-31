@@ -122,3 +122,4 @@ pip install -e .
 - **Configurable Time-Series Visualizer**: Live rolling window toggles (`10s`, `30s`, `60s`, `2m`, `All`).
 - **Data Export**: Immediate CSV recording download via the UI or `GET /api/export`.
 - **Zero-Config Teammate Onboarding**: Clean dependency manifests (`pyproject.toml`, `requirements.txt`).
+
