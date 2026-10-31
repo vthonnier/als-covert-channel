@@ -1,0 +1,312 @@
+"""Fully asynchronous ALS stream bridge for hardware acquisition and mock simulation."""
+
+import asyncio
+import collections
+import math
+import random
+import subprocess
+import sys
+import time
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager, suppress
+
+from .config import (
+    ALS_STREAMER_DIR,
+    DEX_REMOTE,
+    MAX_BUFFER_POINTS,
+    MOCK_BASE_LUX,
+)
+
+
+def _get_dex_builder():
+    """Dynamically resolves the build_dex helper from als_streamer."""
+    try:
+        from als_streamer.helpers.build_dex import build
+        return build
+    except ImportError:
+        helpers_dir = ALS_STREAMER_DIR / "helpers"
+        if str(helpers_dir) not in sys.path:
+            sys.path.insert(0, str(helpers_dir))
+        try:
+            import build_dex
+            return build_dex.build
+        except ImportError:
+            return None
+
+
+class ALSStreamBridge:
+    """Asynchronous stream manager, non-blocking broadcaster, and online statistics engine."""
+
+    def __init__(self, serial: str | None = None, default_source: str = "device"):
+        self.serial = serial
+        self.source = default_source  # 'device' or 'mock'
+        self.paused = False
+        self.running = False
+        self._task: asyncio.Task | None = None
+        self._proc: asyncio.subprocess.Process | None = None
+
+        # Asynchronous subscriber queues (no thread locks needed in single-threaded event loop)
+        self._subscribers: set[asyncio.Queue] = set()
+
+        # Rolling history buffer (max points)
+        self.history = collections.deque(maxlen=MAX_BUFFER_POINTS)
+
+        # Session metrics state
+        self.session_count = 0
+        self.session_sum = 0.0
+        self.session_sum_sq = 0.0
+        self.session_min = float("inf")
+        self.session_max = float("-inf")
+        self.session_start_time: float | None = None
+        self.latest_sample: dict | None = None
+
+        # Device & Hardware status
+        self.sensor_name = "Detecting sensor..."
+        self.status_message = "Initializing"
+
+    @asynccontextmanager
+    async def subscribe(self) -> AsyncGenerator[asyncio.Queue, None]:
+        """Asynchronous context manager for SSE client subscriptions."""
+        q: asyncio.Queue = asyncio.Queue(maxsize=200)
+        self._subscribers.add(q)
+        try:
+            yield q
+        finally:
+            self._subscribers.discard(q)
+
+    def broadcast(self, message: dict) -> None:
+        """Non-blocking delivery to all active async subscribers."""
+        for q in self._subscribers:
+            try:
+                q.put_nowait(message)
+            except asyncio.QueueFull:
+                # Discard oldest sample if slow client queue overflows
+                with suppress(asyncio.QueueEmpty, asyncio.QueueFull):
+                    q.get_nowait()
+                    q.put_nowait(message)
+
+    def record_sample(self, host_ts: float, lux: float, dev_ts: int | None = None) -> None:
+        """Record sample, update online metrics, and broadcast to SSE subscribers."""
+        if self.paused:
+            return
+
+        if self.session_start_time is None:
+            self.session_start_time = host_ts
+
+        self.session_count += 1
+        self.session_sum += lux
+        self.session_sum_sq += lux * lux
+        self.session_min = min(self.session_min, lux)
+        self.session_max = max(self.session_max, lux)
+
+        sample = {
+            "ts": round(host_ts, 3),
+            "dev_ts": dev_ts or int(host_ts * 1000),
+            "lux": round(lux, 2),
+        }
+        self.latest_sample = sample
+        self.history.append(sample)
+
+        self.broadcast({"type": "point", "data": sample})
+
+    def clear(self) -> None:
+        """Reset history buffer and session statistics."""
+        self.history.clear()
+        self.session_count = 0
+        self.session_sum = 0.0
+        self.session_sum_sq = 0.0
+        self.session_min = float("inf")
+        self.session_max = float("-inf")
+        self.session_start_time = time.time()
+        self.latest_sample = None
+        self.broadcast({"type": "cleared"})
+
+    def set_source(self, source: str) -> None:
+        """Switch source between 'device' and 'mock'."""
+        if source in ("device", "mock") and source != self.source:
+            self.source = source
+            # If switching away from device, terminate active adb process immediately
+            if self._proc and self._proc.returncode is None:
+                with suppress(ProcessLookupError, OSError):
+                    self._proc.terminate()
+
+            if source == "mock":
+                self.sensor_name = "Simulated ALS (Mock)"
+                self.status_message = "Streaming (Mock)"
+            else:
+                self.sensor_name = "Detecting sensor..."
+                self.status_message = "Connecting to device..."
+
+    def set_paused(self, paused: bool) -> None:
+        self.paused = paused
+
+    def get_stats(self) -> dict:
+        """Calculate and return aggregate statistical metrics."""
+        count = self.session_count
+        if count == 0:
+            return {
+                "count": 0,
+                "current": None,
+                "mean": 0.0,
+                "std": 0.0,
+                "min": 0.0,
+                "max": 0.0,
+                "range": 0.0,
+                "sensor_name": self.sensor_name,
+                "source": self.source,
+                "paused": self.paused,
+                "status": self.status_message,
+            }
+
+        mean = self.session_sum / count
+        variance = (self.session_sum_sq / count) - (mean * mean)
+        std = math.sqrt(max(0.0, variance))
+
+        return {
+            "count": count,
+            "current": self.latest_sample["lux"] if self.latest_sample else None,
+            "mean": round(mean, 2),
+            "std": round(std, 2),
+            "min": round(self.session_min, 2),
+            "max": round(self.session_max, 2),
+            "range": round(self.session_max - self.session_min, 2),
+            "sensor_name": self.sensor_name,
+            "source": self.source,
+            "paused": self.paused,
+            "status": self.status_message,
+        }
+
+    def get_history_snapshot(self) -> list[dict]:
+        return list(self.history)
+
+    async def start(self) -> None:
+        """Starts the background asynchronous worker task."""
+        if self.running:
+            return
+        self.running = True
+        self._task = asyncio.create_task(self._worker_loop())
+
+    async def stop(self) -> None:
+        """Gracefully stops background ingestion and terminates child processes."""
+        self.running = False
+        if self._proc and self._proc.returncode is None:
+            with suppress(ProcessLookupError, OSError, TimeoutError):
+                self._proc.terminate()
+                await asyncio.wait_for(self._proc.wait(), timeout=2.0)
+            if self._proc.returncode is None:
+                with suppress(ProcessLookupError, OSError):
+                    self._proc.kill()
+
+        if self._task:
+            self._task.cancel()
+            with suppress(asyncio.CancelledError):
+                await self._task
+
+    def _adb_cmd(self, *args) -> list[str]:
+        return ["adb", *(["-s", self.serial] if self.serial else []), *args]
+
+    async def _run_mock(self) -> None:
+        """Simulate realistic ambient light fluctuation asynchronously."""
+        self.sensor_name = "Simulated Light Sensor (Mock)"
+        self.status_message = "Streaming (Mock)"
+        base_lux = MOCK_BASE_LUX
+
+        while self.running and self.source == "mock":
+            t = time.time()
+            drift = 25.0 * math.sin(t * 0.15) + 10.0 * math.cos(t * 0.6)
+            noise = random.gauss(0, 1.5)
+            lux = max(0.0, base_lux + drift + noise)
+            self.record_sample(t, lux, int(t * 1000))
+            await asyncio.sleep(0.18 + random.uniform(0.01, 0.03))  # ~5 Hz non-blocking
+
+    async def _run_device(self) -> None:
+        """Stream sensor readings from connected Android device via adb asynchronously."""
+        self.status_message = "Building DEX and checking ADB..."
+        try:
+            builder = _get_dex_builder()
+            if builder:
+                # Offload blocking Java compilation to threadpool so event loop never blocks
+                dex = await asyncio.to_thread(builder)
+            else:
+                dex = ALS_STREAMER_DIR / "build" / "light_streamer.dex"
+
+            if not dex.exists():
+                raise FileNotFoundError(f"DEX not found at {dex}")
+
+            # Non-blocking ADB push
+            push_res = await asyncio.to_thread(
+                subprocess.run,
+                self._adb_cmd("push", str(dex), DEX_REMOTE),
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if push_res.returncode != 0:
+                raise RuntimeError(f"ADB push failed: {push_res.stderr.strip()}")
+
+            self.status_message = "Starting app_process on device..."
+            cmd = self._adb_cmd(
+                "shell",
+                f"CLASSPATH={DEX_REMOTE} exec app_process /data/local/tmp LightStreamer",
+            )
+
+            # Asynchronous subprocess with non-blocking stdout reading
+            self._proc = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.STDOUT,
+            )
+
+            stdout = self._proc.stdout
+            if stdout is None:
+                raise RuntimeError("Process stdout stream is not available")
+
+            try:
+                while self.running and self.source == "device":
+                    line_bytes = await stdout.readline()
+                    if not line_bytes:
+                        break
+                    line = line_bytes.decode("utf-8", errors="replace").strip()
+                    if not line:
+                        continue
+
+                    if line.startswith("DATA:"):
+                        self.status_message = "Streaming live"
+                        parts = line[5:].split(",")
+                        if len(parts) >= 2:
+                            dev_ts = int(parts[0])
+                            lux = float(parts[1])
+                            self.record_sample(time.time(), lux, dev_ts)
+                    elif "[INFO] Found sensor:" in line:
+                        self.sensor_name = line.split("Found sensor:", 1)[1].strip()
+                    elif "[ERROR]" in line or "error:" in line.lower():
+                        self.status_message = f"Device error: {line}"
+                    elif "[READY]" in line:
+                        self.status_message = "Device ready & streaming"
+            finally:
+                if self._proc and self._proc.returncode is None:
+                    with suppress(ProcessLookupError, OSError, TimeoutError):
+                        self._proc.terminate()
+                        await asyncio.wait_for(self._proc.wait(), timeout=2.0)
+                    if self._proc.returncode is None:
+                        with suppress(ProcessLookupError, OSError):
+                            self._proc.kill()
+                self._proc = None
+
+        except (subprocess.SubprocessError, OSError, RuntimeError, ValueError) as e:
+            self.status_message = f"Device connection error: {e!s}"
+            await asyncio.sleep(2.0)
+
+    async def _worker_loop(self) -> None:
+        """Top-level supervisor loop managing active ingestion mode."""
+        while self.running:
+            try:
+                if self.source == "mock":
+                    await self._run_mock()
+                else:
+                    await self._run_device()
+            except asyncio.CancelledError:
+                break
+            except (subprocess.SubprocessError, OSError, RuntimeError, ValueError) as e:
+                self.status_message = f"Loop error: {e!s}"
+            await asyncio.sleep(0.5)

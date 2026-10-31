@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Ambient Light Sensor (ALS) Web Visualizer - FastAPI Application."""
+
+import argparse
+import asyncio
+import io
+import json
+import socket
+import sys
+import time
+import webbrowser
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+# Ensure project imports resolve
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from web_app.bridge import ALSStreamBridge
+from web_app.config import (
+    DEFAULT_HOST,
+    DEFAULT_PORT,
+    FALLBACK_PORTS,
+    STATIC_DIR,
+)
+
+# Global bridge instance (configured at startup or via CLI)
+bridge = ALSStreamBridge(default_source="device")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """FastAPI lifespan context: starts background ALS ingestion on startup, stops on shutdown."""
+    await bridge.start()
+    yield
+    await bridge.stop()
+
+
+# Create FastAPI application
+app = FastAPI(
+    title="Ambient Light Sensor (ALS) Live Monitor",
+    description="Real-time web visualizer and metrics engine for ALS sensor data.",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+# Allow CORS for flexible local development
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Mount static asset folders
+app.mount("/css", StaticFiles(directory=STATIC_DIR / "css"), name="css")
+app.mount("/js", StaticFiles(directory=STATIC_DIR / "js"), name="js")
+
+
+# --- Static & Favicon Routes ---
+
+@app.get("/", summary="Dashboard UI", include_in_schema=False)
+async def get_index():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/favicon.svg", include_in_schema=False)
+@app.get("/favicon.ico", include_in_schema=False)
+async def get_favicon():
+    return FileResponse(STATIC_DIR / "favicon.svg", media_type="image/svg+xml")
+
+
+# --- API Routes ---
+
+@app.get("/api/status", summary="Get Current Sensor Statistics & System Status")
+async def get_status():
+    """Returns a snapshot of current illuminance metrics and hardware status."""
+    return bridge.get_stats()
+
+
+class ControlRequest(BaseModel):
+    action: str  # 'clear', 'pause', 'resume', 'set_source'
+    source: str | None = None  # 'device' or 'mock'
+
+
+@app.post("/api/control", summary="Control Stream Execution")
+async def control_stream(req: ControlRequest):
+    """Controls stream state: clearing buffer, toggling pause, or switching source."""
+    action = req.action.lower()
+
+    if action == "clear":
+        bridge.clear()
+    elif action == "pause":
+        bridge.set_paused(True)
+    elif action == "resume":
+        bridge.set_paused(False)
+    elif action == "set_source":
+        if req.source in ("device", "mock"):
+            bridge.set_source(req.source)
+        else:
+            raise HTTPException(status_code=400, detail="Source must be 'device' or 'mock'")
+    else:
+        raise HTTPException(status_code=400, detail=f"Unknown action: {req.action}")
+
+    return {"status": "ok", "action": action}
+
+
+@app.get("/api/stream", summary="Real-Time Server-Sent Events (SSE) Stream")
+async def stream_lux(request: Request):
+    """Streams real-time lux readings to connected clients via Server-Sent Events."""
+
+    async def event_generator():
+        # Initial state handshake with recent history snapshot
+        init_payload = {
+            "type": "init",
+            "history": bridge.get_history_snapshot(),
+            "sensor_name": bridge.sensor_name,
+            "source": bridge.source,
+            "status": bridge.status_message,
+        }
+        yield f"data: {json.dumps(init_payload)}\n\n"
+
+        # Subscription lifecycle managed via async context handler
+        async with bridge.subscribe() as subscriber_q:
+            while True:
+                # Terminate generator if client disconnected
+                if await request.is_disconnected():
+                    break
+
+                try:
+                    # Non-blocking async queue read with timeout
+                    item = await asyncio.wait_for(subscriber_q.get(), timeout=5.0)
+                    yield f"data: {json.dumps(item)}\n\n"
+                except TimeoutError:
+                    # Heartbeat keepalive ping to prevent connection drops
+                    yield ": keepalive\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@app.get("/api/export", summary="Export Recorded Stream as CSV")
+async def export_csv():
+    """Generates and downloads a CSV of all recorded illuminance samples."""
+    with io.StringIO() as buffer:
+        buffer.write("host_ts_s,device_epoch_ms,lux\n")
+        for sample in bridge.get_history_snapshot():
+            buffer.write(f"{sample['ts']:.3f},{sample['dev_ts']},{sample['lux']:.2f}\n")
+        csv_content = buffer.getvalue()
+
+    filename = f"als_lux_{int(time.time())}.csv"
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+# --- Helper & CLI Launcher ---
+
+def is_port_in_use(port: int, host: str = DEFAULT_HOST) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        return s.connect_ex((host, port)) == 0
+
+
+def find_available_port(preferred_port: int, host: str) -> int:
+    if not is_port_in_use(preferred_port, host):
+        return preferred_port
+    for port in FALLBACK_PORTS:
+        if not is_port_in_use(port, host):
+            return port
+    return preferred_port
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Ambient Light Sensor (ALS) Real-Time Web Visualizer (FastAPI)",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument("--host", default=DEFAULT_HOST, help="Host interface to bind")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Port to listen on")
+    parser.add_argument("--serial", help="Target Android ADB device serial")
+    parser.add_argument(
+        "--mock",
+        action="store_true",
+        help="Start in mock simulation mode (no phone needed)",
+    )
+    parser.add_argument(
+        "--open",
+        action="store_true",
+        help="Automatically open the dashboard in your default browser",
+    )
+    args = parser.parse_args()
+
+    port = find_available_port(args.port, args.host)
+    default_source = "mock" if args.mock else "device"
+
+    # Configure global bridge before server startup
+    bridge.serial = args.serial
+    bridge.set_source(default_source)
+
+    url = f"http://{args.host}:{port}"
+    docs_url = f"{url}/docs"
+
+    print("=" * 68)
+    print("  [*] Ambient Light Sensor (ALS) Web Visualizer - FastAPI")
+    print("=" * 68)
+    print(f"  * Web Dashboard:  {url}")
+    print(f"  * Interactive API: {docs_url}")
+    print(f"  * Initial Source: {default_source.upper()}")
+    if args.serial:
+        print(f"  * ADB Target:     {args.serial}")
+    print("=" * 68)
+    print(f"  Open {url} in your browser. Press Ctrl+C to stop.")
+    print("=" * 68)
+
+    if args.open:
+        webbrowser.open(url)
+
+    uvicorn.run(app, host=args.host, port=port, log_level="info")
+
+
+if __name__ == "__main__":
+    main()

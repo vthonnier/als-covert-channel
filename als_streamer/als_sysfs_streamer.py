@@ -18,6 +18,7 @@ import argparse
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 
 SYSFS_DIR = "/sys/class/sensors/light_sensor"
 # Channel names for raw_data of the TMD49xx driver (extra fields kept as ch<N>).
@@ -39,10 +40,9 @@ def stream(serial=None, interval=0.2, use_su=False, duration=None):
     loop = (f'while true; do echo "$(cat {SYSFS_DIR}/raw_data 2>&1)|'
             f'$(cat {SYSFS_DIR}/lux 2>&1)"; sleep {interval}; done')
     shell = f"su -c '{loop}'" if use_su else loop
-    proc = subprocess.Popen(adb_cmd(serial, "shell", shell),
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    start = time.time()
-    try:
+    cmd = adb_cmd(serial, "shell", shell)
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
+        start = time.time()
         for line in proc.stdout:
             line = line.strip()
             if not line:
@@ -58,8 +58,18 @@ def stream(serial=None, interval=0.2, use_su=False, duration=None):
             yield time.time(), lux.strip(), chans
             if duration and time.time() - start >= duration:
                 break
-    finally:
-        proc.terminate()
+
+
+@contextmanager
+def open_csv_sink(path):
+    """Context manager for safely handling optional CSV recording sink."""
+    if not path:
+        yield None
+        return
+    with open(path, "a", buffering=1) as f:
+        if f.tell() == 0:
+            f.write("host_ts_s,lux,r,g,b,w\n")
+        yield f
 
 
 def main():
@@ -71,16 +81,14 @@ def main():
     ap.add_argument("--duration", type=float)
     args = ap.parse_args()
 
-    csv = open(args.csv, "a", buffering=1) if args.csv else None
-    if csv and csv.tell() == 0:
-        csv.write("host_ts_s,lux,r,g,b,w\n")
-    try:
-        for ts, lux, ch in stream(args.serial, args.interval, args.su, args.duration):
-            print(f"{ts:.3f}  lux={lux:>6}  " + " ".join(f"{k}={v}" for k, v in ch.items()))
-            if csv:
-                csv.write(f"{ts:.3f},{lux}," + ",".join(str(ch.get(k, "")) for k in CHANNELS) + "\n")
-    except KeyboardInterrupt:
-        pass
+    with open_csv_sink(args.csv) as csv:
+        try:
+            for ts, lux, ch in stream(args.serial, args.interval, args.su, args.duration):
+                print(f"{ts:.3f}  lux={lux:>6}  " + " ".join(f"{k}={v}" for k, v in ch.items()))
+                if csv:
+                    csv.write(f"{ts:.3f},{lux}," + ",".join(str(ch.get(k, "")) for k in CHANNELS) + "\n")
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == "__main__":

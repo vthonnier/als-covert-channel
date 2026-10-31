@@ -14,9 +14,20 @@ import argparse
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
-from build_dex import build
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+try:
+    from helpers.build_dex import build
+except ImportError:
+    try:
+        from als_streamer.helpers.build_dex import build
+    except ImportError:
+        from build_dex import build
 
 DEX_REMOTE = "/data/local/tmp/light_streamer.dex"
 
@@ -30,12 +41,10 @@ def stream(serial=None, duration=None):
     dex = build()  # compiles java/LightStreamer.java if it changed
     subprocess.run(adb_cmd(serial, "push", str(dex), DEX_REMOTE),
                    check=True, capture_output=True)
-    proc = subprocess.Popen(
-        adb_cmd(serial, "shell",
-                f"CLASSPATH={DEX_REMOTE} exec app_process /data/local/tmp LightStreamer"),
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    start = time.time()
-    try:
+    cmd = adb_cmd(serial, "shell",
+                  f"CLASSPATH={DEX_REMOTE} exec app_process /data/local/tmp LightStreamer")
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
+        start = time.time()
         for line in proc.stdout:
             line = line.strip()
             if line.startswith("DATA:"):
@@ -45,8 +54,18 @@ def stream(serial=None, duration=None):
                     break
             elif line:
                 print(line, file=sys.stderr)
-    finally:
-        proc.terminate()  # closing adb also ends the app_process on the phone
+
+
+@contextmanager
+def open_csv_sink(path):
+    """Context manager for safely handling optional CSV recording sink."""
+    if not path:
+        yield None
+        return
+    with open(path, "a", buffering=1) as f:
+        if f.tell() == 0:
+            f.write("device_ts_ms,host_ts_s,lux\n")
+        yield f
 
 
 def main():
@@ -56,16 +75,14 @@ def main():
     ap.add_argument("--duration", type=float, help="stop after N seconds")
     args = ap.parse_args()
 
-    csv = open(args.csv, "a", buffering=1) if args.csv else None
-    if csv and csv.tell() == 0:
-        csv.write("device_ts_ms,host_ts_s,lux\n")
-    try:
-        for dev_ts, host_ts, lux in stream(args.serial, args.duration):
-            print(f"{host_ts:.3f}  lux={lux:8.1f}")
-            if csv:
-                csv.write(f"{dev_ts},{host_ts:.3f},{lux}\n")
-    except KeyboardInterrupt:
-        pass
+    with open_csv_sink(args.csv) as csv:
+        try:
+            for dev_ts, host_ts, lux in stream(args.serial, args.duration):
+                print(f"{host_ts:.3f}  lux={lux:8.1f}")
+                if csv:
+                    csv.write(f"{dev_ts},{host_ts:.3f},{lux}\n")
+        except KeyboardInterrupt:
+            pass
 
 
 if __name__ == "__main__":

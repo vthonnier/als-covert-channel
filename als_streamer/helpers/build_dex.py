@@ -10,9 +10,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent
 SRC = HERE / "java" / "LightStreamer.java"
-BUILD = HERE / "build"
+BUILD = HERE.parent / "build"
 TOOLS = BUILD / "tools"
 DEX = BUILD / "light_streamer.dex"
 
@@ -27,7 +27,9 @@ def download(url, dest):
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     print(f"Downloading {url}", file=sys.stderr)
-    urllib.request.urlretrieve(url, dest)
+    with urllib.request.urlopen(url) as response, open(dest, "wb") as f:
+        while chunk := response.read(65536):
+            f.write(chunk)
 
 
 def is_stale():
@@ -55,3 +57,4 @@ def build(force=False):
 
 if __name__ == "__main__":
     build(force=True)
+

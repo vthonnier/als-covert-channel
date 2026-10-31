@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ambient Light Sensor (ALS) Live Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Top Header -->
+    <header>
+      <div class="brand-section">
+        <div class="brand-icon">💡</div>
+        <div>
+          <h1>Ambient Light Sensor Live Stream</h1>
+          <div class="sensor-subtitle" id="sensor-name">Connecting to sensor...</div>
+        </div>
+      </div>
+
+      <div class="controls-toolbar">
+        <div class="status-pill" id="status-pill">
+          <div class="status-dot" id="status-dot"></div>
+          <span id="status-text">Connecting</span>
+        </div>
+
+        <select id="source-select" title="Switch data ingestion source">
+          <option value="device">Device (Android SDK)</option>
+          <option value="mock">Simulated (Mock)</option>
+        </select>
+
+        <button id="btn-pause" title="Pause or Resume streaming">
+          <span id="pause-icon">⏸</span> <span id="pause-text">Pause</span>
+        </button>
+
+        <button id="btn-clear" class="btn-danger" title="Clear recorded samples">
+          🗑 Clear
+        </button>
+
+        <button id="btn-export" title="Export recorded samples to CSV">
+          📥 Export CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- Metrics Cards Grid -->
+    <section class="metrics-grid">
+      <!-- Hero Card: Current Illuminance -->
+      <div class="metric-card hero">
+        <div class="metric-label">
+          <span>Current Illuminance</span>
+          <span id="rate-badge" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent);">-- Hz</span>
+        </div>
+        <div class="metric-val">
+          <span id="val-current">--</span>
+          <span class="metric-unit">lux</span>
+        </div>
+        <div class="lux-tag" id="lux-category" style="background: rgba(100, 116, 139, 0.2); color: #cbd5e1;">Analyzing...</div>
+      </div>
+
+      <!-- Mean (Average) -->
+      <div class="metric-card">
+        <div class="metric-label">
+          <span>Mean (μ)</span>
+          <span style="font-size: 11px; color: var(--text-muted);">Average</span>
+        </div>
+        <div class="metric-val">
+          <span id="val-mean">--</span>
+          <span class="metric-unit">lux</span>
+        </div>
+        <div class="metric-sub" id="sub-mean">Window mean</div>
+      </div>
+
+      <!-- Standard Deviation (Variation / Noise) -->
+      <div class="metric-card">
+        <div class="metric-label">
+          <span>Std Dev (σ)</span>
+          <span style="font-size: 11px; color: var(--text-muted);">Variation</span>
+        </div>
+        <div class="metric-val">
+          <span id="val-std">--</span>
+          <span class="metric-unit">lux</span>
+        </div>
+        <div class="metric-sub" id="sub-std">± 0.0% rel. noise</div>
+      </div>
+
+      <!-- Min & Max Extrema -->
+      <div class="metric-card">
+        <div class="metric-label">
+          <span>Min / Max Extremes</span>
+          <span style="font-size: 11px; color: var(--text-muted);">Bounds</span>
+        </div>
+        <div class="metric-val" style="font-size: 24px;">
+          <span id="val-min">--</span> <span style="font-size: 16px; color: var(--text-muted);">/</span> <span id="val-max">--</span>
+          <span class="metric-unit" style="font-size: 14px;">lux</span>
+        </div>
+        <div class="metric-sub" id="sub-span">Range: -- lux</div>
+      </div>
+
+      <!-- Sample Count -->
+      <div class="metric-card">
+        <div class="metric-label">
+          <span>Recorded Samples</span>
+          <span style="font-size: 11px; color: var(--text-muted);">Total</span>
+        </div>
+        <div class="metric-val" style="font-size: 26px;">
+          <span id="val-count">0</span>
+        </div>
+        <div class="metric-sub" id="sub-uptime">Uptime: 00:00</div>
+      </div>
+    </section>
+
+    <!-- Real-Time Chart -->
+    <section class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">
+          <span>📈 Real-Time Lux Time-Series</span>
+          <span style="font-size: 12px; color: var(--text-muted); font-weight: normal;">(Rolling window)</span>
+        </div>
+        <div class="time-window-nav">
+          <button data-window="10">10s</button>
+          <button data-window="30" class="active">30s</button>
+          <button data-window="60">60s</button>
+          <button data-window="120">2m</button>
+          <button data-window="0">All</button>
+        </div>
+      </div>
+      <div class="canvas-wrapper">
+        <canvas id="luxChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Information & Streaming Panels -->
+    <section class="panels-grid">
+      <!-- Live FIFO Log Stream -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <span>Streaming Feed (Latest)</span>
+          <span style="font-size: 11px; text-transform: none; color: var(--accent);">Live FIFO</span>
+        </div>
+        <ul class="log-stream" id="log-list">
+          <li class="log-entry"><span>Waiting for sensor events...</span><span>--</span></li>
+        </ul>
+      </div>
+
+      <!-- Environment & Diagnostic Info -->
+      <div class="panel-card">
+        <div class="panel-header">Environment & Diagnostics</div>
+        <table class="key-value-table">
+          <tr>
+            <td>Sensor Model</td>
+            <td id="tbl-sensor">Unknown</td>
+          </tr>
+          <tr>
+            <td>Active Backend</td>
+            <td id="tbl-source">Android SensorManager</td>
+          </tr>
+          <tr>
+            <td>Sampling Frequency</td>
+            <td id="tbl-hz">-- Hz (Target ~5 Hz)</td>
+          </tr>
+          <tr>
+            <td>Connection Status</td>
+            <td id="tbl-status">Connecting</td>
+          </tr>
+          <tr>
+            <td>Active Time Window</td>
+            <td id="tbl-window">30 seconds</td>
+          </tr>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Client-side Scripts -->
+  <script src="/js/chart_manager.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
+
