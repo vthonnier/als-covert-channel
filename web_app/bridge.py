@@ -22,14 +22,17 @@ def _get_dex_builder():
     """Dynamically resolves the build_dex helper from als_streamer."""
     try:
         from als_streamer.helpers.build_dex import build
+
         return build
     except ImportError:
+        import importlib
+
         helpers_dir = ALS_STREAMER_DIR / "helpers"
         if str(helpers_dir) not in sys.path:
             sys.path.insert(0, str(helpers_dir))
         try:
-            import build_dex
-            return build_dex.build
+            mod = importlib.import_module("build_dex")
+            return getattr(mod, "build", None)
         except ImportError:
             return None
 
