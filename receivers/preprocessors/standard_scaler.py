@@ -80,6 +80,7 @@ class StandardScalerPreprocessor(BasePreprocessor):
             variance = sum((x - mean) ** 2 for x in self._buffer) / (n - 1)
             std = math.sqrt(variance)
         else:
+            variance = 0.0
             std = 0.0
 
         # Z-score normalization
@@ -95,6 +96,6 @@ class StandardScalerPreprocessor(BasePreprocessor):
             metadata={
                 "window_size": n,
                 "sample_count": self._count,
-                "variance": round(variance if n > 1 else 0.0, 4),
+                "variance": round(variance, 4),
             },
         )

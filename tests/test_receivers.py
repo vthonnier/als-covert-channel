@@ -36,23 +36,31 @@ def test_standard_scaler_preprocessor():
     assert s1.std == 0.0
 
     # 2. Constant signal (std == 0) - should not crash with ZeroDivisionError
+    s_const = None
     for i in range(5):
-        s = prep.process_sample(RawSample(ts=1.0 + i, lux=100.0, dev_ts=1000 + i * 200))
-    assert s.value == 0.0
-    assert s.std == 0.0
+        s_const = prep.process_sample(
+            RawSample(ts=1.0 + i, lux=100.0, dev_ts=1000 + i * 200)
+        )
+    assert s_const is not None
+    assert s_const.value == 0.0
+    assert s_const.std == 0.0
 
     # 3. Known variance signal
     prep.reset()
+    s_alt = None
     # Feed alternating 0 and 100
     for i in range(10):
         val = 100.0 if i % 2 == 1 else 0.0
-        s = prep.process_sample(RawSample(ts=1.0 + i, lux=val, dev_ts=1000 + i * 200))
+        s_alt = prep.process_sample(
+            RawSample(ts=1.0 + i, lux=val, dev_ts=1000 + i * 200)
+        )
 
+    assert s_alt is not None
     # Mean should be 50.0
-    assert math.isclose(s.mean, 50.0, abs_tol=1e-2)
-    assert s.std > 0.0
+    assert math.isclose(s_alt.mean, 50.0, abs_tol=1e-2)
+    assert s_alt.std > 0.0
     # For val=100, z-score should be positive
-    assert s.value > 0.0
+    assert s_alt.value > 0.0
 
 
 def test_minmax_preprocessor():
