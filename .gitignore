@@ -16,3 +16,4 @@ ENV/
 Thumbs.db
 
 als_streamer/build/
+.pytest_cache/

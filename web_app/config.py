@@ -1,4 +1,5 @@
 """Configuration defaults for the Ambient Light Sensor web application."""
+
 from pathlib import Path
 
 # Paths
@@ -20,4 +21,3 @@ TARGET_HZ = 5.0
 
 # ADB Remote Dex path
 DEX_REMOTE = "/data/local/tmp/light_streamer.dex"
-

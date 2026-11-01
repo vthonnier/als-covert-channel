@@ -14,6 +14,7 @@ read through `su -c` on a rooted phone.
 Usage:
     python als_sysfs_streamer.py [--serial SERIAL] [--su] [--interval 0.2] [--csv out.csv]
 """
+
 import argparse
 import subprocess
 import sys
@@ -37,11 +38,15 @@ def parse_raw(text):
 
 def stream(serial=None, interval=0.2, use_su=False, duration=None):
     """Yield (host_ts_s, lux, channels_dict)."""
-    loop = (f'while true; do echo "$(cat {SYSFS_DIR}/raw_data 2>&1)|'
-            f'$(cat {SYSFS_DIR}/lux 2>&1)"; sleep {interval}; done')
+    loop = (
+        f'while true; do echo "$(cat {SYSFS_DIR}/raw_data 2>&1)|'
+        f'$(cat {SYSFS_DIR}/lux 2>&1)"; sleep {interval}; done'
+    )
     shell = f"su -c '{loop}'" if use_su else loop
     cmd = adb_cmd(serial, "shell", shell)
-    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
+    with subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    ) as proc:
         start = time.time()
         if proc.stdout is None:
             return
@@ -50,13 +55,21 @@ def stream(serial=None, interval=0.2, use_su=False, duration=None):
             if not line:
                 continue
             raw, _, lux = line.partition("|")
-            if "denied" in line.lower() or "no such" in line.lower() or "not found" in line.lower():
-                sys.exit(f"Cannot read {SYSFS_DIR}: {line}\n"
-                         "The adb shell user lacks permission (SELinux). "
-                         "Needs a rooted phone (try --su).")
+            if (
+                "denied" in line.lower()
+                or "no such" in line.lower()
+                or "not found" in line.lower()
+            ):
+                sys.exit(
+                    f"Cannot read {SYSFS_DIR}: {line}\n"
+                    "The adb shell user lacks permission (SELinux). "
+                    "Needs a rooted phone (try --su)."
+                )
             vals = parse_raw(raw)
-            chans = {(CHANNELS[i] if i < len(CHANNELS) else f"ch{i}"): v
-                     for i, v in enumerate(vals)}
+            chans = {
+                (CHANNELS[i] if i < len(CHANNELS) else f"ch{i}"): v
+                for i, v in enumerate(vals)
+            }
             yield time.time(), lux.strip(), chans
             if duration and time.time() - start >= duration:
                 break
@@ -86,14 +99,22 @@ def main():
 
     with open_csv_sink(args.csv) as csv:
         try:
-            for ts, lux, ch in stream(args.serial, args.interval, args.su, args.duration):
-                print(f"{ts:.3f}  lux={lux:>6}  " + " ".join(f"{k}={v}" for k, v in ch.items()))
+            for ts, lux, ch in stream(
+                args.serial, args.interval, args.su, args.duration
+            ):
+                print(
+                    f"{ts:.3f}  lux={lux:>6}  "
+                    + " ".join(f"{k}={v}" for k, v in ch.items())
+                )
                 if csv:
-                    csv.write(f"{ts:.3f},{lux}," + ",".join(str(ch.get(k, "")) for k in CHANNELS) + "\n")
+                    csv.write(
+                        f"{ts:.3f},{lux},"
+                        + ",".join(str(ch.get(k, "")) for k in CHANNELS)
+                        + "\n"
+                    )
         except KeyboardInterrupt:
             pass
 
 
 if __name__ == "__main__":
     main()
-

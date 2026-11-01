@@ -23,15 +23,17 @@ dependencies = [
 dev = [
     "ruff>=0.3.0",
     "pytest>=8.0.0",
+    "httpx>=0.27.0",
 ]
 
 [project.scripts]
 als-web = "web_app.app:main"
 als-stream = "als_streamer.als_sdk_streamer:main"
 als-sysfs = "als_streamer.als_sysfs_streamer:main"
+als-gen = "generators.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["als_streamer", "web_app"]
+packages = ["als_streamer", "web_app", "generators"]
 
 [tool.ruff]
 line-length = 88

@@ -10,6 +10,7 @@ same Android sensor service behaviour (rate, rounding) an app sees.
 Usage:
     python als_sdk_streamer.py [--serial SERIAL] [--csv out.csv] [--duration SEC]
 """
+
 import argparse
 import subprocess
 import sys
@@ -36,11 +37,17 @@ def adb_cmd(serial, *args):
 def stream(serial=None, duration=None):
     """Yield (device_ts_ms, host_ts_s, lux) tuples until stopped."""
     dex = build()  # compiles java/LightStreamer.java if it changed
-    subprocess.run(adb_cmd(serial, "push", str(dex), DEX_REMOTE),
-                   check=True, capture_output=True)
-    cmd = adb_cmd(serial, "shell",
-                  f"CLASSPATH={DEX_REMOTE} exec app_process /data/local/tmp LightStreamer")
-    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
+    subprocess.run(
+        adb_cmd(serial, "push", str(dex), DEX_REMOTE), check=True, capture_output=True
+    )
+    cmd = adb_cmd(
+        serial,
+        "shell",
+        f"CLASSPATH={DEX_REMOTE} exec app_process /data/local/tmp LightStreamer",
+    )
+    with subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    ) as proc:
         start = time.time()
         if proc.stdout is None:
             return
@@ -87,4 +94,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

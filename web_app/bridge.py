@@ -88,7 +88,9 @@ class ALSStreamBridge:
                     q.get_nowait()
                     q.put_nowait(message)
 
-    def record_sample(self, host_ts: float, lux: float, dev_ts: int | None = None) -> None:
+    def record_sample(
+        self, host_ts: float, lux: float, dev_ts: int | None = None
+    ) -> None:
         """Record sample, update online metrics, and broadcast to SSE subscribers."""
         if self.paused:
             return

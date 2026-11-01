@@ -25,6 +25,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from generators.registry import get_registry
 from web_app.bridge import ALSStreamBridge
 from web_app.config import (
     DEFAULT_HOST,
@@ -69,6 +70,7 @@ app.mount("/js", StaticFiles(directory=STATIC_DIR / "js"), name="js")
 
 # --- Static & Favicon Routes ---
 
+
 @app.get("/", summary="Dashboard UI", include_in_schema=False)
 async def get_index():
     return FileResponse(STATIC_DIR / "index.html")
@@ -81,6 +83,7 @@ async def get_favicon():
 
 
 # --- API Routes ---
+
 
 @app.get("/api/status", summary="Get Current Sensor Statistics & System Status")
 async def get_status():
@@ -108,7 +111,9 @@ async def control_stream(req: ControlRequest):
         if req.source in ("device", "mock"):
             bridge.set_source(req.source)
         else:
-            raise HTTPException(status_code=400, detail="Source must be 'device' or 'mock'")
+            raise HTTPException(
+                status_code=400, detail="Source must be 'device' or 'mock'"
+            )
     else:
         raise HTTPException(status_code=400, detail=f"Unknown action: {req.action}")
 
@@ -173,7 +178,131 @@ async def export_csv():
     )
 
 
+# --- Code Generator Routes ---
+
+
+class CodeGenerateRequest(BaseModel):
+    length: int | None = None
+    params: dict = {}
+
+
+class RenderFramesRequest(BaseModel):
+    code: str
+    fps: float | None = None
+    params: dict = {}
+
+
+@app.get("/api/generators", summary="List Available Luminance Code Generators")
+async def list_generators():
+    """Returns metadata for all dynamically discovered optical code generators."""
+    registry = get_registry()
+    return {"generators": registry.list_info()}
+
+
+@app.post(
+    "/api/generators/{generator_id}/code", summary="Generate New Code for a Generator"
+)
+async def generate_code_endpoint(
+    generator_id: str, req: CodeGenerateRequest | None = None
+):
+    """Invokes the generator's code generation function to produce a valid payload."""
+    registry = get_registry()
+    gen = registry.get(generator_id)
+    if not gen:
+        raise HTTPException(
+            status_code=404, detail=f"Generator '{generator_id}' not found"
+        )
+
+    length = req.length if req else None
+    params = req.params if req else {}
+    code = gen.generate_code(length=length, **params)
+    return {
+        "generator_id": generator_id,
+        "name": gen.name,
+        "code": code,
+    }
+
+
+@app.post(
+    "/api/generators/{generator_id}/render", summary="Render Optical Frames from Code"
+)
+async def render_frames_endpoint(generator_id: str, req: RenderFramesRequest):
+    """Renders the sequence of optical image frames from the given code."""
+    registry = get_registry()
+    gen = registry.get(generator_id)
+    if not gen:
+        raise HTTPException(
+            status_code=404, detail=f"Generator '{generator_id}' not found"
+        )
+
+    try:
+        result = gen.generate_frames(
+            code=req.code,
+            fps=req.fps,
+            **req.params,
+        )
+        return result.to_dict()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Render failed: {exc}") from exc
+
+
+@app.get(
+    "/api/generators/{generator_id}/export-gif",
+    summary="Export Code Sequence as Animated GIF",
+)
+async def export_gif_endpoint(
+    generator_id: str,
+    code: str,
+    fps: float | None = None,
+    mode: str = "fullscreen",
+):
+    """Generates and returns an animated GIF of the optical transmission sequence."""
+    registry = get_registry()
+    gen = registry.get(generator_id)
+    if not gen:
+        raise HTTPException(
+            status_code=404, detail=f"Generator '{generator_id}' not found"
+        )
+
+    result = gen.generate_frames(code=code, fps=fps, mode=mode)
+
+    # Render into in-memory GIF buffer
+    import base64
+
+    from PIL import Image
+
+    pil_images: list[Image.Image] = []
+    durations: list[int] = []
+
+    for frame in result.frames:
+        _, b64_data = frame.data_url.split(",", 1)
+        raw_bytes = base64.b64decode(b64_data)
+        img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+        pil_images.append(img)
+        durations.append(frame.duration_ms)
+
+    gif_buffer = io.BytesIO()
+    if pil_images:
+        pil_images[0].save(
+            gif_buffer,
+            format="GIF",
+            save_all=True,
+            append_images=pil_images[1:],
+            duration=durations,
+            loop=0,
+        )
+    gif_bytes = gif_buffer.getvalue()
+
+    filename = f"{generator_id}_{int(time.time())}.gif"
+    return Response(
+        content=gif_bytes,
+        media_type="image/gif",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 # --- Helper & CLI Launcher ---
+
 
 def is_port_in_use(port: int, host: str = DEFAULT_HOST) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -195,7 +324,9 @@ def main():
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--host", default=DEFAULT_HOST, help="Host interface to bind")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Port to listen on")
+    parser.add_argument(
+        "--port", type=int, default=DEFAULT_PORT, help="Port to listen on"
+    )
     parser.add_argument("--serial", help="Target Android ADB device serial")
     parser.add_argument(
         "--mock",

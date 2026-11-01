@@ -12,6 +12,15 @@ IS593_IoT_Security/
 ├── requirements.txt           # Standard pip requirements file
 ├── README.md                  # This file
 │
+├── generators/                # Optical Code & Video Generators (Scientific Experiments)
+│   ├── base.py                # BaseLuminanceGenerator ABC, FrameData, GenerationResult
+│   ├── registry.py            # Dynamic auto-discovery of generator scripts
+│   ├── cli.py                 # Standalone CLI for testing & GIF/PNG export
+│   ├── binary_ook.py          # Binary On-Off Keying (High/Low luminance pulses)
+│   ├── multilevel_pam.py      # 4-Level Pulse Amplitude Modulation (grayscale)
+│   ├── rgbw_stealth.py        # RGBW Multi-Channel Color Shift Keying
+│   └── README.md              # Documentation on writing new custom generators
+│
 ├── als_streamer/              # Hardware acquisition tools
 │   ├── als_sdk_streamer.py    # Public Android SensorManager API streamer (via app_process)
 │   ├── als_sysfs_streamer.py  # Direct kernel sysfs driver streamer (RGBW raw channels)
@@ -22,17 +31,18 @@ IS593_IoT_Security/
 │   ├── api/                   # Build helper interface
 │   └── build/                 # Compiled Dalvik bytecode (light_streamer.dex)
 │
-└── web_app/                   # Real-Time FastAPI Web Dashboard
+└── web_app/                   # Real-Time FastAPI Web Dashboard & Optical Transmitter
     ├── app.py                 # FastAPI app, REST endpoints, and CLI launcher
     ├── bridge.py              # Async ALS ingestion bridge & statistical engine
     ├── config.py              # Server defaults and paths
     └── static/                # Frontend dashboard assets
-        ├── index.html         # Live monitoring dashboard
+        ├── index.html         # Live monitoring dashboard & optical screen
         ├── favicon.svg        # Browser icon
         ├── css/style.css      # Dark-mode responsive styling
         └── js/
             ├── chart_manager.js # Chart.js rolling window controller
-            └── app.js         # SSE client & statistical calculations
+            ├── app.js         # SSE client & statistical calculations
+            └── transmitter.js # Optical transmitter client & fullscreen controller
 ```
 
 ---
@@ -115,11 +125,34 @@ pip install -e .
 
 ---
 
+#### 3. Optical Code Generators & Experiments (CLI)
+
+* **List available optical generators**:
+  ```powershell
+  als-gen --list
+  # or
+  python -m generators.cli --list
+  ```
+
+* **Generate a new random code and export animated GIF**:
+  ```powershell
+  als-gen --gen binary_ook --new-code --fps 5.0 --export-gif ook_test.gif
+  ```
+
+* **Export individual frames to directory**:
+  ```powershell
+  als-gen --gen rgbw_color --code RGBWRWGB --export-dir ./experiment_frames
+  ```
+
+---
+
 ## Features & Capabilities
 
+- **Optical Code Transmitter**: Selectable image/video code generators for covert channel experiments with dynamic auto-discovery.
+- **Dual Display Modes**: Embedded live preview directly alongside sensor metrics, or instant Full Page / Fullscreen mode to project maximum luminance onto the sensor.
 - **FastAPI Backend**: Native async event generator streaming Server-Sent Events (SSE) at $\approx 5\text{ Hz}$.
 - **Online Statistical Metrics**: Mean ($\mu$), sample standard deviation ($\sigma$), min/max span, relative variation ($\%$), dynamic Hz rate.
 - **Configurable Time-Series Visualizer**: Live rolling window toggles (`10s`, `30s`, `60s`, `2m`, `All`).
-- **Data Export**: Immediate CSV recording download via the UI or `GET /api/export`.
+- **Data Export**: Immediate CSV recording download via UI or `GET /api/export`, and animated GIF export for optical transmissions.
 - **Zero-Config Teammate Onboarding**: Clean dependency manifests (`pyproject.toml`, `requirements.txt`).
 

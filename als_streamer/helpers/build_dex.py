@@ -5,6 +5,7 @@ once into build/tools/:
   - android.jar stubs (Maven Central, com.google.android:android)
   - R8/D8 (Google Maven, com.android.tools:r8)
 """
+
 import subprocess
 import sys
 import urllib.request
@@ -44,12 +45,37 @@ def build(force=False):
     download(R8_URL, R8_JAR)
     classes = BUILD / "classes"
     classes.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["javac", "--release", "8", "-Xlint:-options", "-cp", str(ANDROID_JAR),
-                    "-d", str(classes), str(SRC)], check=True)
+    subprocess.run(
+        [
+            "javac",
+            "--release",
+            "8",
+            "-Xlint:-options",
+            "-cp",
+            str(ANDROID_JAR),
+            "-d",
+            str(classes),
+            str(SRC),
+        ],
+        check=True,
+    )
     class_files = [str(p) for p in classes.rglob("*.class")]
-    subprocess.run(["java", "-cp", str(R8_JAR), "com.android.tools.r8.D8",
-                    "--min-api", "26", "--lib", str(ANDROID_JAR),
-                    "--output", str(BUILD), *class_files], check=True)
+    subprocess.run(
+        [
+            "java",
+            "-cp",
+            str(R8_JAR),
+            "com.android.tools.r8.D8",
+            "--min-api",
+            "26",
+            "--lib",
+            str(ANDROID_JAR),
+            "--output",
+            str(BUILD),
+            *class_files,
+        ],
+        check=True,
+    )
     (BUILD / "classes.dex").replace(DEX)
     print(f"Built {DEX}", file=sys.stderr)
     return DEX
@@ -57,4 +83,3 @@ def build(force=False):
 
 if __name__ == "__main__":
     build(force=True)
-

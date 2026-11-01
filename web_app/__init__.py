@@ -1,2 +1,1 @@
 """ALS Web Visualizer package."""
-

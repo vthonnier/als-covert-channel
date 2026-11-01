@@ -112,6 +112,114 @@
       </div>
     </section>
 
+    <!-- Optical Code Transmitter & Video Generator (Covert Channel Experiments) -->
+    <section class="transmitter-card">
+      <div class="transmitter-header">
+        <div class="transmitter-title">
+          <div class="transmitter-icon">📡</div>
+          <div>
+            <h2>Optical Code Transmitter</h2>
+            <div class="transmitter-subtitle" id="gen-desc">Select an image/video code generator for optical covert channel experiments</div>
+          </div>
+        </div>
+        <div class="transmitter-top-actions">
+          <select id="gen-select" title="Choose optical code generator">
+            <option value="">Loading generators...</option>
+          </select>
+          <button id="btn-fullscreen-toggle" class="btn-accent" title="Expand optical pattern to full screen / entire page">
+            ⛶ Full Page Mode
+          </button>
+        </div>
+      </div>
+
+      <div class="transmitter-body">
+        <!-- Controls Column -->
+        <div class="transmitter-controls">
+          <div class="control-row">
+            <label for="code-input">Code Payload to Encode:</label>
+            <div class="input-with-button">
+              <input type="text" id="code-input" placeholder="e.g. 101100101" spellcheck="false">
+              <button id="btn-generate-code" class="btn-secondary" title="Ask generator to generate a new code">
+                🎲 New Code
+              </button>
+            </div>
+          </div>
+
+          <div class="control-grid-inline">
+            <div class="control-item">
+              <label for="fps-range">Frame Rate (FPS):</label>
+              <div class="fps-control">
+                <input type="range" id="fps-range" min="1" max="25" value="5" step="0.5">
+                <span id="fps-val" class="rate-badge">5.0 Hz</span>
+              </div>
+            </div>
+
+            <div class="control-item">
+              <label for="mode-select">Pattern Mode:</label>
+              <select id="mode-select">
+                <option value="fullscreen">Full Area Solid</option>
+                <option value="patch">Centered Optical Target</option>
+              </select>
+            </div>
+
+            <div class="control-item">
+              <label>Looping:</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="loop-toggle" checked>
+                <span class="toggle-slider"></span>
+                <span style="font-size: 12px; margin-left: 6px; color: var(--text-muted);">Loop continuous</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="playback-buttons">
+            <button id="btn-render-load" class="btn-primary" title="Render image frames from code">
+              ⚡ Render & Load
+            </button>
+            <button id="btn-play-pause" class="btn-success" disabled title="Start or Pause optical transmission">
+              ▶ Start Transmission
+            </button>
+            <button id="btn-stop" class="btn-danger" disabled title="Reset transmission to start">
+              ⏹ Stop
+            </button>
+            <button id="btn-download-gif" class="btn-secondary" disabled title="Export as animated GIF">
+              💾 Export GIF
+            </button>
+          </div>
+
+          <!-- Playback Progress & Metadata -->
+          <div class="playback-status-bar">
+            <div class="progress-container">
+              <div class="progress-bar" id="playback-progress" style="width: 0%;"></div>
+            </div>
+            <div class="playback-info-row">
+              <span id="playback-frame-counter">Frame: 0 / 0</span>
+              <span id="playback-current-symbol" class="symbol-badge">Symbol: --</span>
+              <span id="playback-elapsed">0.0s / 0.0s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Embedded Display Viewport (Embedded in page alongside measurements) -->
+        <div class="transmitter-viewport-container">
+          <div class="screen-frame" id="embedded-screen-frame">
+            <div class="screen-display" id="screen-display">
+              <div class="screen-placeholder" id="screen-placeholder">
+                <span style="font-size: 28px;">💡</span>
+                <span style="font-weight: 600;">Embedded Optical Screen</span>
+                <small style="color: var(--text-muted);">Click "Render & Load" to preview</small>
+              </div>
+              <img id="screen-image" class="screen-image" alt="Transmitter Frame" style="display: none;" />
+            </div>
+            <div class="screen-overlay-info" id="screen-overlay-info">
+              <span id="screen-symbol-overlay">--</span>
+              <span id="screen-lum-overlay">0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Real-Time Chart -->
     <section class="chart-card">
       <div class="chart-header">
@@ -174,9 +282,25 @@
     </section>
   </div>
 
+  <!-- Fullscreen / Whole Page Mode Overlay -->
+  <div id="fullscreen-overlay" class="fullscreen-overlay">
+    <img id="fullscreen-image" class="fullscreen-image" alt="Fullscreen Frame" />
+    <div class="fullscreen-hud">
+      <div class="hud-left">
+        <span class="hud-badge" id="fullscreen-symbol">Symbol: --</span>
+        <span class="hud-counter" id="fullscreen-counter">0 / 0</span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-fullscreen-play" class="hud-btn">⏸ Pause</button>
+        <button id="btn-fullscreen-close" class="hud-btn hud-btn-close" title="Exit Fullscreen (Esc)">✕ Exit Full Page</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Client-side Scripts -->
   <script src="/js/chart_manager.js"></script>
   <script src="/js/app.js"></script>
+  <script src="/js/transmitter.js"></script>
 </body>
 </html>
 
