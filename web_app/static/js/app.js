@@ -138,19 +138,99 @@
     }
   }
 
+  // Update dynamic unit labels across metric cards
+  function syncDynamicUnitLabels(unitLabel) {
+    document.querySelectorAll('.metric-dynamic-unit').forEach((el) => {
+      el.textContent = unitLabel;
+    });
+  }
+
+  // Format a single sample entry for the Live FIFO log list
+  function formatLogEntryHTML(sample, isProc) {
+    const timeStr = new Date(sample.ts * 1000).toLocaleTimeString('en-US', { hour12: false }) +
+                    '.' + String(Math.floor((sample.ts % 1) * 1000)).padStart(3, '0');
+    const pVal = sample.processed ?? sample.lux ?? 0;
+    const dispVal = isProc
+      ? `${pVal >= 0 ? '+' : ''}${pVal.toFixed(2)} norm`
+      : `${sample.lux.toFixed(1)} lx`;
+    return `<span>${timeStr}</span><span style="color: var(--accent); font-weight: bold;">${dispVal}</span>`;
+  }
+
+  // Re-render the entire Live FIFO log list from recent samples in active view mode
+  function renderLogList() {
+    const logList = document.getElementById('log-list');
+    if (!logList) return;
+
+    if (!allPoints || allPoints.length === 0) {
+      logList.innerHTML = '<li class="log-entry"><span>Waiting for sensor events...</span><span>--</span></li>';
+      return;
+    }
+
+    const isProc = !chartManager || chartManager.dataMode === 'processed';
+    const recent = allPoints.slice(-20).reverse();
+    logList.innerHTML = recent
+      .map((sample) => `<li class="log-entry">${formatLogEntryHTML(sample, isProc)}</li>`)
+      .join('');
+  }
+
+  // Update chart header badge to clearly reflect active display & preprocessing mode
+  function syncChartModeBadge() {
+    const badge = document.getElementById('chart-mode-badge');
+    if (!badge || !chartManager) return;
+
+    if (chartManager.dataMode === 'raw' || chartManager.preprocessorId === 'passthrough') {
+      badge.textContent = 'Raw Lux (lx)';
+      badge.style.background = 'rgba(245, 158, 11, 0.18)';
+      badge.style.color = '#fbbf24';
+    } else if (chartManager.preprocessorId === 'minmax_scaler') {
+      badge.textContent = 'Min-Max [0.0 – 1.0]';
+      badge.style.background = 'rgba(16, 185, 129, 0.18)';
+      badge.style.color = '#34d399';
+    } else if (chartManager.preprocessorId === 'standard_scaler') {
+      badge.textContent = 'Z-Score Normalized (σ)';
+      badge.style.background = 'rgba(56, 189, 248, 0.18)';
+      badge.style.color = '#38bdf8';
+    } else {
+      badge.textContent = chartManager.preprocessorLabel || chartManager.preprocessorId;
+      badge.style.background = 'rgba(167, 139, 250, 0.18)';
+      badge.style.color = '#c4b5fd';
+    }
+  }
+
+  // Switch between 'processed' and 'raw' across all UI controls, chart, metrics, and log feed
+  function setSignalViewMode(mode) {
+    const normalizedMode = mode === 'raw' ? 'raw' : 'processed';
+    document.querySelectorAll('[data-view-mode]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.viewMode === normalizedMode);
+    });
+
+    if (chartManager) {
+      chartManager.setDataMode(normalizedMode);
+      const visible = chartManager.render(allPoints);
+      updateMetrics(visible);
+    }
+
+    syncChartModeBadge();
+    const lastSample = allPoints.length > 0 ? allPoints[allPoints.length - 1] : null;
+    refreshHeroMetric(lastSample);
+    renderLogList();
+  }
+
   // Calculate and Render Window Metrics
   function updateMetrics(visiblePoints) {
     const count = visiblePoints.length;
-    const isProc = chartManager && chartManager.dataMode === 'processed';
+    const isProc = !chartManager || chartManager.dataMode === 'processed';
     const valKey = isProc ? 'processed' : 'lux';
     const unitLabel = isProc ? 'norm' : 'lux';
+
+    syncDynamicUnitLabels(unitLabel);
 
     if (count === 0) {
       document.getElementById('val-mean').textContent = '--';
       document.getElementById('val-std').textContent = '--';
       document.getElementById('val-min').textContent = '--';
       document.getElementById('val-max').textContent = '--';
-      document.getElementById('val-count').textContent = '0';
+      document.getElementById('val-count').textContent = allPoints.length.toLocaleString();
       document.getElementById('sub-span').textContent = `Range: -- ${unitLabel}`;
       document.getElementById('sub-std').textContent = '± 0.0%';
       return;
@@ -222,19 +302,19 @@
     catBadge.style.color = cat.color;
 
     // Prepend to Live Stream FIFO list
-    const isProc = chartManager && chartManager.dataMode === 'processed';
+    const isProc = !chartManager || chartManager.dataMode === 'processed';
     const logList = document.getElementById('log-list');
-    const timeStr = new Date(sample.ts * 1000).toLocaleTimeString('en-US', { hour12: false }) +
-                    '.' + String(Math.floor((sample.ts % 1) * 1000)).padStart(3, '0');
-    const li = document.createElement('li');
-    li.className = 'log-entry';
-    const dispVal = isProc
-      ? `${(sample.processed ?? 0) >= 0 ? '+' : ''}${(sample.processed ?? 0).toFixed(2)} norm`
-      : `${sample.lux.toFixed(1)} lx`;
-    li.innerHTML = `<span>${timeStr}</span><span style="color: var(--accent); font-weight: bold;">${dispVal}</span>`;
-    logList.insertBefore(li, logList.firstChild);
-    while (logList.children.length > 20) {
-      logList.removeChild(logList.lastChild);
+    if (logList) {
+      if (allPoints.length === 1) {
+        logList.innerHTML = '';
+      }
+      const li = document.createElement('li');
+      li.className = 'log-entry';
+      li.innerHTML = formatLogEntryHTML(sample, isProc);
+      logList.insertBefore(li, logList.firstChild);
+      while (logList.children.length > 20) {
+        logList.removeChild(logList.lastChild);
+      }
     }
 
     // Update Uptime
@@ -246,6 +326,117 @@
     // Render updated visible chart points
     const visible = chartManager.render(allPoints);
     updateMetrics(visible);
+  }
+
+  // Apply a full history snapshot (from SSE init, history_sync, or preprocessor switch)
+  function applyHistorySnapshot(historyPoints) {
+    allPoints = Array.isArray(historyPoints) ? historyPoints : [];
+    if (allPoints.length > 0) {
+      sessionStartTime = allPoints[0].ts;
+      const last = allPoints[allPoints.length - 1];
+      lastSampleTime = last.ts;
+
+      const cat = getLuxCategory(last.lux);
+      const catBadge = document.getElementById('lux-category');
+      if (catBadge) {
+        catBadge.textContent = cat.text;
+        catBadge.style.background = cat.bg;
+        catBadge.style.color = cat.color;
+      }
+
+      const elapsedSec = Math.max(0, Math.floor(last.ts - sessionStartTime));
+      const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const ss = String(elapsedSec % 60).padStart(2, '0');
+      document.getElementById('sub-uptime').textContent = `Uptime: ${mm}:${ss}`;
+
+      const visible = chartManager.render(allPoints);
+      updateMetrics(visible);
+      refreshHeroMetric(last);
+      renderLogList();
+    } else {
+      const visible = chartManager.render([]);
+      updateMetrics(visible);
+      refreshHeroMetric(null);
+      renderLogList();
+    }
+  }
+
+  // Fallback client-side recomputation if connected to a pre-restart server instance
+  function recomputeHistoryFallback(prepId) {
+    if (!allPoints || allPoints.length === 0) return [];
+    const win = [];
+    const winSize = 50;
+    return allPoints.map((pt) => {
+      const lux = pt.lux;
+      win.push(lux);
+      if (win.length > winSize) win.shift();
+      const n = win.length;
+      const mean = win.reduce((a, b) => a + b, 0) / n;
+      const variance = n > 1 ? win.reduce((a, x) => a + (x - mean) * (x - mean), 0) / (n - 1) : 0.0;
+      const std = Math.sqrt(Math.max(0, variance));
+
+      let processed = lux;
+      if (prepId === 'standard_scaler') {
+        processed = std > 1e-4 ? (lux - mean) / std : 0.0;
+      } else if (prepId === 'minmax_scaler') {
+        const minW = Math.min(...win);
+        const maxW = Math.max(...win);
+        const span = maxW - minW;
+        processed = span > 1e-4 ? (lux - minW) / span : 0.5;
+      }
+
+      return {
+        ...pt,
+        processed: Number(processed.toFixed(4)),
+        mean: Number(mean.toFixed(2)),
+        std: Number(std.toFixed(2)),
+        preprocessor: prepId,
+      };
+    });
+  }
+
+  // Synchronize active preprocessor metadata across dropdown, diagnostics table, and chart
+  function applyPreprocessorSelectionUI(prepId) {
+    const prepSel = document.getElementById('preprocessor-select');
+    let cleanLabel = prepId;
+    if (prepSel) {
+      if (Array.from(prepSel.options).some((o) => o.value === prepId)) {
+        prepSel.value = prepId;
+      }
+      if (prepSel.selectedIndex >= 0) {
+        cleanLabel = prepSel.options[prepSel.selectedIndex].text.replace(/^Preprocessor:\s*/, '');
+      }
+    }
+    const tblPrep = document.getElementById('tbl-preprocessor');
+    if (tblPrep) {
+      tblPrep.textContent = cleanLabel;
+    }
+    if (chartManager) {
+      chartManager.setPreprocessor(prepId, cleanLabel);
+    }
+    syncChartModeBadge();
+  }
+
+  // Dynamically populate preprocessor dropdown from backend registry
+  async function loadPreprocessors() {
+    const prepSel = document.getElementById('preprocessor-select');
+    if (!prepSel) return;
+    try {
+      const resp = await fetch('/api/receivers/preprocessors');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (Array.isArray(data.preprocessors) && data.preprocessors.length > 0) {
+        const currentVal = data.active || prepSel.value;
+        prepSel.innerHTML = data.preprocessors
+          .map((p) => `<option value="${p.id}">Preprocessor: ${p.name}</option>`)
+          .join('');
+        if (currentVal) {
+          applyPreprocessorSelectionUI(currentVal);
+        }
+      }
+    } catch (err) {
+      console.warn('Could not load preprocessors list:', err);
+    }
   }
 
   // Clear UI and Time-Series
@@ -301,10 +492,10 @@
               msg.source === 'mock' ? 'Mock Simulation' : 'Android SensorManager';
           }
           if (msg.preprocessor) {
-            const prepSel = document.getElementById('preprocessor-select');
-            if (prepSel) prepSel.value = msg.preprocessor;
-            const tblPrep = document.getElementById('tbl-preprocessor');
-            if (tblPrep) tblPrep.textContent = msg.preprocessor;
+            applyPreprocessorSelectionUI(msg.preprocessor);
+            if (msg.preprocessor === 'passthrough') {
+              setSignalViewMode('raw');
+            }
           }
           if (msg.decoder) {
             const tblDec = document.getElementById('tbl-decoder');
@@ -312,14 +503,22 @@
           }
           if (msg.history && msg.history.length > 0) {
             allPoints = msg.history;
-            const visible = chartManager.render(allPoints);
-            updateMetrics(visible);
-            refreshHeroMetric(allPoints[allPoints.length - 1]);
+            if (msg.preprocessor && allPoints[0].preprocessor !== msg.preprocessor) {
+              allPoints = recomputeHistoryFallback(msg.preprocessor);
+            }
+            applyHistorySnapshot(allPoints);
           }
           const level = (msg.status && (msg.status.includes("error") || msg.status.includes("No Android") || msg.status.includes("offline")))
             ? "warning"
             : (msg.status && msg.status.includes("Streaming") ? "success" : "info");
           updateStatus(msg.status || "Streaming", level);
+        } else if (msg.type === "history_sync") {
+          if (msg.preprocessor) {
+            applyPreprocessorSelectionUI(msg.preprocessor);
+          }
+          if (Array.isArray(msg.history)) {
+            applyHistorySnapshot(msg.history);
+          }
         } else if (msg.type === "status" && msg.data) {
           updateStatus(msg.data.status, msg.data.level);
           if (msg.data.sensor_name) {
@@ -401,45 +600,42 @@
         src === 'mock' ? 'Mock Simulation' : 'Android SensorManager';
     });
 
-    // Signal View Navigation (Raw Lux vs Preprocessed Signal)
-    const btnViewRaw = document.getElementById('btn-view-raw');
-    const btnViewProc = document.getElementById('btn-view-processed');
-
-    if (btnViewRaw && btnViewProc) {
-      btnViewRaw.addEventListener('click', () => {
-        btnViewRaw.classList.add('active');
-        btnViewProc.classList.remove('active');
-        chartManager.setDataMode('raw');
-        const visible = chartManager.render(allPoints);
-        updateMetrics(visible);
-        const lastSample = allPoints.length > 0 ? allPoints[allPoints.length - 1] : null;
-        refreshHeroMetric(lastSample);
+    // Signal View Navigation (both Top Toolbar and Chart Header buttons)
+    document.querySelectorAll('[data-view-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setSignalViewMode(btn.dataset.viewMode);
       });
-
-      btnViewProc.addEventListener('click', () => {
-        btnViewProc.classList.add('active');
-        btnViewRaw.classList.remove('active');
-        chartManager.setDataMode('processed');
-        const visible = chartManager.render(allPoints);
-        updateMetrics(visible);
-        const lastSample = allPoints.length > 0 ? allPoints[allPoints.length - 1] : null;
-        refreshHeroMetric(lastSample);
-      });
-    }
+    });
 
     // Preprocessor Selector
     const prepSelect = document.getElementById('preprocessor-select');
     if (prepSelect) {
-      prepSelect.addEventListener('change', () => {
+      prepSelect.addEventListener('change', async () => {
         const prepId = prepSelect.value;
-        fetch('/api/receivers/preprocessor', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: prepId }),
-        });
-        const tblPrep = document.getElementById('tbl-preprocessor');
-        if (tblPrep) {
-          tblPrep.textContent = prepSelect.options[prepSelect.selectedIndex].text;
+        applyPreprocessorSelectionUI(prepId);
+
+        // Automatically switch view mode so Passthrough displays Raw Lux and scalers display Preprocessed
+        setSignalViewMode(prepId === 'passthrough' ? 'raw' : 'processed');
+
+        // Immediately preview recomputed history locally while awaiting server confirmation
+        if (allPoints.length > 0) {
+          applyHistorySnapshot(recomputeHistoryFallback(prepId));
+        }
+
+        try {
+          const resp = await fetch('/api/receivers/preprocessor', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: prepId }),
+          });
+          if (resp.ok) {
+            const payload = await resp.json();
+            if (Array.isArray(payload.history)) {
+              applyHistorySnapshot(payload.history);
+            }
+          }
+        } catch (err) {
+          console.error('Failed to switch preprocessor:', err);
         }
       });
     }
@@ -452,9 +648,10 @@
   }
 
   // App initialization
-  window.addEventListener('load', () => {
+  window.addEventListener('load', async () => {
     chartManager = new ALSChartManager('luxChart');
     setupUIBindings();
+    await loadPreprocessors();
     initEventSource();
   });
 })();

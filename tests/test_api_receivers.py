@@ -29,14 +29,37 @@ def test_api_list_decoders():
 
 
 def test_api_switch_preprocessor():
+    from web_app.app import bridge
+
+    bridge.clear()
+    bridge.record_sample(1000.0, 10.0, 1000000)
+    bridge.record_sample(1001.0, 30.0, 1001000)
+
     resp = client.post("/api/receivers/preprocessor", json={"id": "minmax_scaler"})
     assert resp.status_code == 200
     data = resp.json()
     assert data["active"]["id"] == "minmax_scaler"
+    assert len(data["history"]) == 2
+    assert data["history"][-1]["processed"] == 1.0
+    assert data["history"][-1]["preprocessor"] == "minmax_scaler"
+
+    resp = client.post("/api/receivers/preprocessor", json={"id": "passthrough"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["active"]["id"] == "passthrough"
+    assert data["history"][-1]["processed"] == 30.0
 
     # Reset back to standard_scaler
     resp = client.post("/api/receivers/preprocessor", json={"id": "standard_scaler"})
     assert resp.status_code == 200
+    bridge.clear()
+
+
+def test_static_assets_no_store_cache_headers():
+    for path in ("/", "/js/app.js", "/js/chart_manager.js", "/css/style.css"):
+        resp = client.get(path)
+        assert resp.status_code == 200
+        assert "no-store" in resp.headers.get("cache-control", "")
 
 
 def test_api_switch_decoder():

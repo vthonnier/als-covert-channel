@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ambient Light Sensor (ALS) Live Monitor</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/css/style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/css/style.css?v=5">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <div class="dashboard-container">
@@ -36,6 +36,11 @@
           <option value="minmax_scaler">Preprocessor: Min-Max (0 to 1)</option>
           <option value="passthrough">Preprocessor: Passthrough (Raw)</option>
         </select>
+
+        <div class="signal-view-nav" role="group" aria-label="Signal display mode">
+          <button type="button" id="btn-top-view-processed" data-view-mode="processed" class="active" title="View preprocessed/normalized time-series signal">Preprocessed</button>
+          <button type="button" id="btn-top-view-raw" data-view-mode="raw" title="View raw illuminance in lux">Raw Lux</button>
+        </div>
 
         <button id="btn-pause" title="Pause or Resume streaming">
           <span id="pause-icon">⏸</span> <span id="pause-text">Pause</span>
@@ -75,7 +80,7 @@
         </div>
         <div class="metric-val">
           <span id="val-mean">--</span>
-          <span class="metric-unit">lux</span>
+          <span class="metric-unit metric-dynamic-unit">norm</span>
         </div>
         <div class="metric-sub" id="sub-mean">Window mean</div>
       </div>
@@ -88,7 +93,7 @@
         </div>
         <div class="metric-val">
           <span id="val-std">--</span>
-          <span class="metric-unit">lux</span>
+          <span class="metric-unit metric-dynamic-unit">norm</span>
         </div>
         <div class="metric-sub" id="sub-std">± 0.0% rel. noise</div>
       </div>
@@ -101,9 +106,9 @@
         </div>
         <div class="metric-val" style="font-size: 24px;">
           <span id="val-min">--</span> <span style="font-size: 16px; color: var(--text-muted);">/</span> <span id="val-max">--</span>
-          <span class="metric-unit" style="font-size: 14px;">lux</span>
+          <span class="metric-unit metric-dynamic-unit" style="font-size: 14px;">norm</span>
         </div>
-        <div class="metric-sub" id="sub-span">Range: -- lux</div>
+        <div class="metric-sub" id="sub-span">Range: -- norm</div>
       </div>
 
       <!-- Sample Count -->
@@ -232,12 +237,12 @@
       <div class="chart-header">
         <div class="chart-title">
           <span>📈 Real-Time Sensor Time-Series</span>
-          <span style="font-size: 12px; color: var(--text-muted); font-weight: normal;">(Rolling window)</span>
+          <span id="chart-mode-badge" style="font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: var(--accent); font-family: var(--font-mono);">Z-Score Normalized</span>
         </div>
         <div class="chart-controls-group">
-          <div class="signal-view-nav">
-            <button id="btn-view-processed" class="active" title="View preprocessed/normalized time-series signal">Preprocessed (Normalized)</button>
-            <button id="btn-view-raw" title="View raw lux readings">Raw Lux (lx)</button>
+          <div class="signal-view-nav" role="group" aria-label="Chart signal display mode">
+            <button type="button" id="btn-view-processed" data-view-mode="processed" class="active" title="View preprocessed/normalized time-series signal">Preprocessed (Normalized)</button>
+            <button type="button" id="btn-view-raw" data-view-mode="raw" title="View raw lux readings">Raw Lux (lx)</button>
           </div>
           <div class="time-window-nav">
             <button data-window="10">10s</button>
@@ -319,9 +324,9 @@
   </div>
 
   <!-- Client-side Scripts -->
-  <script src="/js/chart_manager.js"></script>
-  <script src="/js/app.js"></script>
-  <script src="/js/transmitter.js"></script>
+  <script src="/js/chart_manager.js?v=5"></script>
+  <script src="/js/app.js?v=5"></script>
+  <script src="/js/transmitter.js?v=5"></script>
 </body>
 </html>
 

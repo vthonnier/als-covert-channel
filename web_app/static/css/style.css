@@ -308,7 +308,8 @@ button.btn-danger:hover {
 }
 
 .signal-view-nav {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
   background: #090e1a;
   padding: 3px;
@@ -317,18 +318,25 @@ button.btn-danger:hover {
 }
 
 .signal-view-nav button {
-  padding: 4px 10px;
-  font-size: 11px;
+  padding: 5px 12px;
+  font-size: 12px;
   border: none;
   background: transparent;
   border-radius: 6px;
   color: var(--text-muted);
+  font-weight: 600;
+}
+
+.signal-view-nav button:hover {
+  color: var(--text-primary);
+  background: rgba(56, 189, 248, 0.1);
 }
 
 .signal-view-nav button.active {
   background: var(--accent);
   color: #0b0f19;
   font-weight: 700;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
 }
 
 .time-window-nav {

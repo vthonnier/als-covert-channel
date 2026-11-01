@@ -64,6 +64,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def disable_static_cache(request: Request, call_next):
+    """Prevent browsers from serving stale HTML/JS/CSS assets across updates."""
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.startswith(("/js/", "/css/")) or path.endswith(".html"):
+        response.headers["Cache-Control"] = (
+            "no-store, no-cache, must-revalidate, max-age=0"
+        )
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
 # Mount static asset folders
 app.mount("/css", StaticFiles(directory=STATIC_DIR / "css"), name="css")
 app.mount("/js", StaticFiles(directory=STATIC_DIR / "js"), name="js")
@@ -220,7 +235,11 @@ async def switch_preprocessor(req: SwitchPipelineRequest):
     """Dynamically activates a preprocessor in the receiver pipeline."""
     try:
         info = bridge.set_preprocessor(req.id, **req.params)
-        return {"status": "ok", "active": info}
+        return {
+            "status": "ok",
+            "active": info,
+            "history": bridge.get_history_snapshot(),
+        }
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -230,7 +249,11 @@ async def switch_decoder(req: SwitchPipelineRequest):
     """Dynamically activates a decoder in the receiver pipeline."""
     try:
         info = bridge.set_decoder(req.id, **req.params)
-        return {"status": "ok", "active": info}
+        return {
+            "status": "ok",
+            "active": info,
+            "history": bridge.get_history_snapshot(),
+        }
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

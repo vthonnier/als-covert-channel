@@ -142,15 +142,65 @@ class ALSStreamBridge:
         self.latest_sample = None
         self.broadcast({"type": "cleared"})
 
+    def _reprocess_history(self) -> None:
+        """Re-run active pipeline across buffered history so UI switches apply immediately."""
+        if not self.history:
+            return
+
+        self.pipeline.reset()
+        updated_samples: list[dict] = []
+        prep_id = self.pipeline.preprocessor.id
+        dec_id = self.pipeline.decoder.id
+
+        for item in list(self.history):
+            proc = self.pipeline.process(item["ts"], item["lux"], item.get("dev_ts"))
+            updated_samples.append(
+                {
+                    "ts": round(proc.ts, 3),
+                    "dev_ts": proc.dev_ts,
+                    "lux": round(proc.raw_lux, 2),
+                    "processed": round(proc.value, 4),
+                    "mean": round(proc.mean, 2),
+                    "std": round(proc.std, 2),
+                    "preprocessor": prep_id,
+                    "decoder": dec_id,
+                    "decoded": proc.decoded.to_dict() if proc.decoded else None,
+                }
+            )
+
+        self.history.clear()
+        self.history.extend(updated_samples)
+        self.latest_sample = updated_samples[-1]
+
     def set_preprocessor(self, preprocessor_id: str, **params) -> dict:
-        """Dynamically switch active preprocessor in the pipeline."""
+        """Dynamically switch active preprocessor and recompute buffered history."""
         self.pipeline.set_preprocessor(preprocessor_id, **params)
-        return self.pipeline.preprocessor.get_info()
+        self._reprocess_history()
+        info = self.pipeline.preprocessor.get_info()
+        self.broadcast(
+            {
+                "type": "history_sync",
+                "history": self.get_history_snapshot(),
+                "preprocessor": self.pipeline.preprocessor.id,
+                "decoder": self.pipeline.decoder.id,
+            }
+        )
+        return info
 
     def set_decoder(self, decoder_id: str, **params) -> dict:
-        """Dynamically switch active decoder in the pipeline."""
+        """Dynamically switch active decoder and recompute buffered history."""
         self.pipeline.set_decoder(decoder_id, **params)
-        return self.pipeline.decoder.get_info()
+        self._reprocess_history()
+        info = self.pipeline.decoder.get_info()
+        self.broadcast(
+            {
+                "type": "history_sync",
+                "history": self.get_history_snapshot(),
+                "preprocessor": self.pipeline.preprocessor.id,
+                "decoder": self.pipeline.decoder.id,
+            }
+        )
+        return info
 
     def get_pipeline_status(self) -> dict:
         """Return diagnostic status of active receiver pipeline."""
