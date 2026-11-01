@@ -25,6 +25,44 @@
     return { text: "Direct Sunlight", bg: "rgba(239, 68, 68, 0.2)", color: "#fca5a5" };
   }
 
+  // Device connection alert banner controller
+  function showDeviceAlert(show, message = "") {
+    let alertBox = document.getElementById('device-alert-banner');
+    if (!alertBox) {
+      alertBox = document.createElement('div');
+      alertBox.id = 'device-alert-banner';
+      alertBox.className = 'device-alert-banner';
+      const container = document.querySelector('.dashboard-container');
+      if (container) {
+        container.insertBefore(alertBox, container.querySelector('.metrics-grid'));
+      }
+    }
+    if (show) {
+      alertBox.innerHTML = `
+        <div class="alert-content">
+          <span>⚠️ <strong>Hardware notice:</strong> ${message || "No Android device detected on ADB."}</span>
+          <button id="btn-quick-mock" class="btn-mock-switch">Switch to Simulated (Mock)</button>
+        </div>
+      `;
+      alertBox.style.display = 'block';
+      const btnMock = document.getElementById('btn-quick-mock');
+      if (btnMock) {
+        btnMock.addEventListener('click', () => {
+          const sourceSelect = document.getElementById('source-select');
+          if (sourceSelect) sourceSelect.value = 'mock';
+          fetch('/api/control', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'set_source', source: 'mock' })
+          });
+          showDeviceAlert(false);
+        });
+      }
+    } else {
+      alertBox.style.display = 'none';
+    }
+  }
+
   // Update Top Status Pill
   function updateStatus(text, level = "info") {
     const statusText = document.getElementById('status-text');
@@ -40,29 +78,71 @@
       statusDot.style.boxShadow = "0 0 8px var(--success)";
       statusPill.style.color = "var(--success)";
       statusPill.style.borderColor = "rgba(16, 185, 129, 0.3)";
+      showDeviceAlert(false);
     } else if (level === "warning") {
       statusDot.style.backgroundColor = "var(--warning)";
       statusDot.style.boxShadow = "0 0 8px var(--warning)";
       statusPill.style.color = "var(--warning)";
       statusPill.style.borderColor = "rgba(245, 158, 11, 0.3)";
+      if (text.includes("No Android") || text.includes("offline") || text.includes("unauthorized") || text.includes("error")) {
+        showDeviceAlert(true, text);
+      }
     } else {
       statusDot.style.backgroundColor = "var(--danger)";
       statusDot.style.boxShadow = "0 0 8px var(--danger)";
       statusPill.style.color = "var(--danger)";
       statusPill.style.borderColor = "rgba(239, 68, 68, 0.3)";
+      if (text.includes("No Android") || text.includes("Device connection error") || text.includes("offline")) {
+        showDeviceAlert(true, text);
+      }
+    }
+  }
+
+  // Refresh Hero card displays based on active dataMode
+  function refreshHeroMetric(sample) {
+    if (!sample) return;
+    const isProc = chartManager && chartManager.dataMode === 'processed';
+    const mainTitle = document.getElementById('metric-main-title');
+    const valCurrent = document.getElementById('val-current');
+    const valUnit = document.getElementById('val-unit');
+    const procBadge = document.getElementById('processed-val-badge');
+
+    if (isProc) {
+      if (mainTitle) mainTitle.textContent = "Preprocessed Signal";
+      const pVal = sample.processed !== undefined ? sample.processed : sample.lux;
+      if (valCurrent) {
+        const sign = pVal > 0 ? '+' : '';
+        valCurrent.textContent = `${sign}${pVal.toFixed(3)}`;
+      }
+      if (valUnit) valUnit.textContent = "norm";
+      if (procBadge) {
+        procBadge.textContent = `Raw Input: ${sample.lux.toFixed(1)} lux (μ=${sample.mean || 0}, σ=${sample.std || 0})`;
+      }
+    } else {
+      if (mainTitle) mainTitle.textContent = "Current Illuminance";
+      if (valCurrent) valCurrent.textContent = sample.lux.toFixed(1);
+      if (valUnit) valUnit.textContent = "lux";
+      if (procBadge && sample.processed !== undefined) {
+        const sign = sample.processed > 0 ? '+' : '';
+        procBadge.textContent = `Preprocessed: ${sign}${sample.processed.toFixed(2)} (μ=${sample.mean || 0}, σ=${sample.std || 0})`;
+      }
     }
   }
 
   // Calculate and Render Window Metrics
   function updateMetrics(visiblePoints) {
     const count = visiblePoints.length;
+    const isProc = chartManager && chartManager.dataMode === 'processed';
+    const valKey = isProc ? 'processed' : 'lux';
+    const unitLabel = isProc ? 'norm' : 'lux';
+
     if (count === 0) {
       document.getElementById('val-mean').textContent = '--';
       document.getElementById('val-std').textContent = '--';
       document.getElementById('val-min').textContent = '--';
       document.getElementById('val-max').textContent = '--';
       document.getElementById('val-count').textContent = '0';
-      document.getElementById('sub-span').textContent = 'Range: -- lux';
+      document.getElementById('sub-span').textContent = `Range: -- ${unitLabel}`;
       document.getElementById('sub-std').textContent = '± 0.0%';
       return;
     }
@@ -72,7 +152,7 @@
     let max = -Infinity;
 
     for (let i = 0; i < count; i++) {
-      const v = visiblePoints[i].lux;
+      const v = visiblePoints[i][valKey] !== undefined ? visiblePoints[i][valKey] : visiblePoints[i].lux;
       sum += v;
       if (v < min) min = v;
       if (v > max) max = v;
@@ -83,18 +163,21 @@
     // Sample variance & standard deviation
     let sumSqDiff = 0;
     for (let i = 0; i < count; i++) {
-      const diff = visiblePoints[i].lux - mean;
+      const v = visiblePoints[i][valKey] !== undefined ? visiblePoints[i][valKey] : visiblePoints[i].lux;
+      const diff = v - mean;
       sumSqDiff += diff * diff;
     }
     const variance = count > 1 ? sumSqDiff / (count - 1) : 0;
     const std = Math.sqrt(variance);
-    const cv = mean > 0 ? ((std / mean) * 100).toFixed(1) : '0.0';
+    const cv = Math.abs(mean) > 1e-4 ? ((std / Math.abs(mean)) * 100).toFixed(1) : '0.0';
 
-    document.getElementById('val-mean').textContent = mean.toFixed(1);
-    document.getElementById('val-std').textContent = std.toFixed(1);
-    document.getElementById('val-min').textContent = min.toFixed(1);
-    document.getElementById('val-max').textContent = max.toFixed(1);
-    document.getElementById('sub-span').textContent = `Range: ${(max - min).toFixed(1)} lux`;
+    const fmt = (n) => (isProc ? (n >= 0 ? `+${n.toFixed(2)}` : n.toFixed(2)) : n.toFixed(1));
+
+    document.getElementById('val-mean').textContent = fmt(mean);
+    document.getElementById('val-std').textContent = std.toFixed(2);
+    document.getElementById('val-min').textContent = fmt(min);
+    document.getElementById('val-max').textContent = fmt(max);
+    document.getElementById('sub-span').textContent = `Range: ${(max - min).toFixed(2)} ${unitLabel}`;
     document.getElementById('sub-std').textContent = `± ${cv}% rel. noise`;
     document.getElementById('val-count').textContent = allPoints.length.toLocaleString();
   }
@@ -120,13 +203,9 @@
     allPoints.push(sample);
     if (allPoints.length > 3000) allPoints.shift();
 
-    // Update Current Lux & Category Tag
-    document.getElementById('val-current').textContent = sample.lux.toFixed(1);
-    const procBadge = document.getElementById('processed-val-badge');
-    if (procBadge && sample.processed !== undefined) {
-      const sign = sample.processed > 0 ? '+' : '';
-      procBadge.textContent = `Preprocessed: ${sign}${sample.processed.toFixed(2)} (μ=${sample.mean || 0}, σ=${sample.std || 0})`;
-    }
+    // Update Hero card
+    refreshHeroMetric(sample);
+
     const cat = getLuxCategory(sample.lux);
     const catBadge = document.getElementById('lux-category');
     catBadge.textContent = cat.text;
@@ -134,12 +213,16 @@
     catBadge.style.color = cat.color;
 
     // Prepend to Live Stream FIFO list
+    const isProc = chartManager && chartManager.dataMode === 'processed';
     const logList = document.getElementById('log-list');
     const timeStr = new Date(sample.ts * 1000).toLocaleTimeString('en-US', { hour12: false }) +
                     '.' + String(Math.floor((sample.ts % 1) * 1000)).padStart(3, '0');
     const li = document.createElement('li');
     li.className = 'log-entry';
-    li.innerHTML = `<span>${timeStr}</span><span style="color: var(--accent); font-weight: bold;">${sample.lux.toFixed(1)} lx</span>`;
+    const dispVal = isProc
+      ? `${(sample.processed ?? 0) >= 0 ? '+' : ''}${(sample.processed ?? 0).toFixed(2)} norm`
+      : `${sample.lux.toFixed(1)} lx`;
+    li.innerHTML = `<span>${timeStr}</span><span style="color: var(--accent); font-weight: bold;">${dispVal}</span>`;
     logList.insertBefore(li, logList.firstChild);
     while (logList.children.length > 20) {
       logList.removeChild(logList.lastChild);
@@ -221,8 +304,18 @@
             allPoints = msg.history;
             const visible = chartManager.render(allPoints);
             updateMetrics(visible);
+            refreshHeroMetric(allPoints[allPoints.length - 1]);
           }
-          updateStatus(msg.status || "Streaming", "success");
+          const level = (msg.status && (msg.status.includes("error") || msg.status.includes("No Android") || msg.status.includes("offline")))
+            ? "warning"
+            : (msg.status && msg.status.includes("Streaming") ? "success" : "info");
+          updateStatus(msg.status || "Streaming", level);
+        } else if (msg.type === "status" && msg.data) {
+          updateStatus(msg.data.status, msg.data.level);
+          if (msg.data.sensor_name) {
+            document.getElementById('sensor-name').textContent = msg.data.sensor_name;
+            document.getElementById('tbl-sensor').textContent = msg.data.sensor_name;
+          }
         } else if (msg.type === "point") {
           if (!isPaused) {
             onNewSample(msg.data);
@@ -309,6 +402,7 @@
         chartManager.setDataMode('raw');
         const visible = chartManager.render(allPoints);
         updateMetrics(visible);
+        if (allPoints.length > 0) refreshHeroMetric(allPoints[allPoints.length - 1]);
       });
 
       btnViewProc.addEventListener('click', () => {
@@ -317,6 +411,7 @@
         chartManager.setDataMode('processed');
         const visible = chartManager.render(allPoints);
         updateMetrics(visible);
+        if (allPoints.length > 0) refreshHeroMetric(allPoints[allPoints.length - 1]);
       });
     }
 

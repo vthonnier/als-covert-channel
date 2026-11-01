@@ -7,22 +7,25 @@ class ALSChartManager {
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
     this.chart = null;
     this.windowSeconds = 30; // default 30s rolling window (0 = all)
-    this.dataMode = 'raw'; // 'raw' or 'processed'
+    this.dataMode = 'processed'; // 'processed' (preprocessed normalized time-series) or 'raw'
     this._initChart();
   }
 
   setDataMode(mode) {
-    this.dataMode = mode === 'processed' ? 'processed' : 'raw';
+    this.dataMode = mode === 'raw' ? 'raw' : 'processed';
     if (this.chart) {
       if (this.dataMode === 'processed') {
-        this.chart.data.datasets[0].label = 'Preprocessed Signal';
+        this.chart.data.datasets[0].label = 'Preprocessed Signal (Normalized)';
         this.chart.options.scales.y.beginAtZero = false;
-        this.chart.options.plugins.tooltip.callbacks.label = (ctx) => `${ctx.parsed.y.toFixed(3)}`;
+        this.chart.options.plugins.tooltip.callbacks.label = (ctx) =>
+          `Normalized: ${ctx.parsed.y >= 0 ? '+' : ''}${ctx.parsed.y.toFixed(3)}`;
       } else {
         this.chart.data.datasets[0].label = 'Illuminance (lux)';
         this.chart.options.scales.y.beginAtZero = true;
-        this.chart.options.plugins.tooltip.callbacks.label = (ctx) => `${ctx.parsed.y.toFixed(2)} lux`;
+        this.chart.options.plugins.tooltip.callbacks.label = (ctx) =>
+          `${ctx.parsed.y.toFixed(2)} lux`;
       }
+      this.chart.update('none');
     }
   }
 
@@ -36,12 +39,14 @@ class ALSChartManager {
     gradient.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
     gradient.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
+    const isProc = this.dataMode === 'processed';
+
     this.chart = new Chart(this.ctx, {
       type: 'line',
       data: {
         labels: [],
         datasets: [{
-          label: 'Illuminance (lux)',
+          label: isProc ? 'Preprocessed Signal (Normalized)' : 'Illuminance (lux)',
           data: [],
           borderColor: '#38bdf8',
           borderWidth: 2,
@@ -74,7 +79,9 @@ class ALSChartManager {
             padding: 10,
             displayColors: false,
             callbacks: {
-              label: (ctx) => `${ctx.parsed.y.toFixed(2)} lux`
+              label: (ctx) => this.dataMode === 'processed'
+                ? `Normalized: ${ctx.parsed.y >= 0 ? '+' : ''}${ctx.parsed.y.toFixed(3)}`
+                : `${ctx.parsed.y.toFixed(2)} lux`
             }
           }
         },
@@ -95,7 +102,7 @@ class ALSChartManager {
               color: '#64748b',
               font: { family: 'monospace', size: 11 }
             },
-            beginAtZero: true
+            beginAtZero: !isProc
           }
         }
       }

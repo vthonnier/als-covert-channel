@@ -53,17 +53,17 @@
 
     <!-- Metrics Cards Grid -->
     <section class="metrics-grid">
-      <!-- Hero Card: Current Illuminance -->
+      <!-- Hero Card: Current Illuminance & Preprocessed Signal -->
       <div class="metric-card hero">
         <div class="metric-label">
-          <span>Current Illuminance</span>
+          <span id="metric-main-title">Preprocessed Signal</span>
           <span id="rate-badge" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent);">-- Hz</span>
         </div>
         <div class="metric-val">
           <span id="val-current">--</span>
-          <span class="metric-unit">lux</span>
+          <span class="metric-unit" id="val-unit">norm</span>
         </div>
-        <div id="processed-val-badge" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); margin-bottom: 6px;">Preprocessed: --</div>
+        <div id="processed-val-badge" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); margin-bottom: 6px;">Raw Input: -- lux</div>
         <div class="lux-tag" id="lux-category" style="background: rgba(100, 116, 139, 0.2); color: #cbd5e1;">Analyzing...</div>
       </div>
 
@@ -236,8 +236,8 @@
         </div>
         <div class="chart-controls-group">
           <div class="signal-view-nav">
-            <button id="btn-view-raw" class="active" title="View raw lux readings">Raw Lux (lx)</button>
-            <button id="btn-view-processed" title="View preprocessed/normalized signal">Preprocessed</button>
+            <button id="btn-view-processed" class="active" title="View preprocessed/normalized time-series signal">Preprocessed (Normalized)</button>
+            <button id="btn-view-raw" title="View raw lux readings">Raw Lux (lx)</button>
           </div>
           <div class="time-window-nav">
             <button data-window="10">10s</button>

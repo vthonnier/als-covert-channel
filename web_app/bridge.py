@@ -171,6 +171,8 @@ class ALSStreamBridge:
                 self.sensor_name = "Detecting sensor..."
                 self.status_message = "Connecting to device..."
 
+            self._broadcast_status("info")
+
     def set_paused(self, paused: bool) -> None:
         self.paused = paused
 
@@ -243,10 +245,65 @@ class ALSStreamBridge:
     def _adb_cmd(self, *args) -> list[str]:
         return ["adb", *(["-s", self.serial] if self.serial else []), *args]
 
+    def _broadcast_status(self, level: str = "info") -> None:
+        """Broadcast current status, backend mode, and sensor info to all SSE subscribers."""
+        self.broadcast(
+            {
+                "type": "status",
+                "data": {
+                    "status": self.status_message,
+                    "level": level,
+                    "sensor_name": self.sensor_name,
+                    "source": self.source,
+                },
+            }
+        )
+
+    async def _check_adb_device(self) -> tuple[bool, str]:
+        """Check if target Android device is connected and online in ADB."""
+        try:
+            res = await asyncio.to_thread(
+                subprocess.run,
+                self._adb_cmd("devices"),
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            if res.returncode != 0:
+                return False, f"ADB error: {res.stderr.strip()}"
+            lines = [ln.strip() for ln in res.stdout.strip().splitlines() if ln.strip()]
+            devices = []
+            for ln in lines[1:]:  # skip header
+                parts = ln.split()
+                if len(parts) >= 2:
+                    devices.append((parts[0], parts[1]))
+            if not devices:
+                return (
+                    False,
+                    "No Android device detected on ADB. Connect phone via USB or switch to Mock mode.",
+                )
+            if self.serial:
+                matching = [d for d in devices if d[0] == self.serial]
+                if not matching:
+                    return False, f"Device {self.serial} not found in ADB."
+                serial, state = matching[0]
+            else:
+                serial, state = devices[0]
+
+            if state != "device":
+                return (
+                    False,
+                    f"Android device {serial} is {state}. Please unlock screen and grant USB debugging.",
+                )
+            return True, serial
+        except (subprocess.SubprocessError, OSError, TimeoutError) as e:
+            return False, f"ADB check failed: {e!s}"
+
     async def _run_mock(self) -> None:
         """Simulate realistic ambient light fluctuation asynchronously."""
         self.sensor_name = "Simulated Light Sensor (Mock)"
         self.status_message = "Streaming (Mock)"
+        self._broadcast_status("success")
         base_lux = MOCK_BASE_LUX
 
         while self.running and self.source == "mock":
@@ -259,7 +316,15 @@ class ALSStreamBridge:
 
     async def _run_device(self) -> None:
         """Stream sensor readings from connected Android device via adb asynchronously."""
+        device_ok, msg = await self._check_adb_device()
+        if not device_ok:
+            self.status_message = msg
+            self._broadcast_status("warning")
+            await asyncio.sleep(2.0)
+            return
+
         self.status_message = "Building DEX and checking ADB..."
+        self._broadcast_status("info")
         try:
             builder = _get_dex_builder()
             if builder:
@@ -283,6 +348,7 @@ class ALSStreamBridge:
                 raise RuntimeError(f"ADB push failed: {push_res.stderr.strip()}")
 
             self.status_message = "Starting app_process on device..."
+            self._broadcast_status("info")
             cmd = self._adb_cmd(
                 "shell",
                 f"CLASSPATH={DEX_REMOTE} exec app_process /data/local/tmp LightStreamer",
@@ -309,18 +375,26 @@ class ALSStreamBridge:
                         continue
 
                     if line.startswith("DATA:"):
-                        self.status_message = "Streaming live"
-                        parts = line[5:].split(",")
-                        if len(parts) >= 2:
-                            dev_ts = int(parts[0])
-                            lux = float(parts[1])
-                            self.record_sample(time.time(), lux, dev_ts)
+                        try:
+                            parts = line[5:].split(",")
+                            if len(parts) >= 2:
+                                dev_ts = int(parts[0].strip())
+                                lux = float(parts[1].strip())
+                                if self.status_message != "Streaming live":
+                                    self.status_message = "Streaming live"
+                                    self._broadcast_status("success")
+                                self.record_sample(time.time(), lux, dev_ts)
+                        except (ValueError, IndexError):
+                            continue
                     elif "[INFO] Found sensor:" in line:
                         self.sensor_name = line.split("Found sensor:", 1)[1].strip()
+                        self._broadcast_status("info")
                     elif "[ERROR]" in line or "error:" in line.lower():
                         self.status_message = f"Device error: {line}"
+                        self._broadcast_status("danger")
                     elif "[READY]" in line:
                         self.status_message = "Device ready & streaming"
+                        self._broadcast_status("success")
             finally:
                 if self._proc and self._proc.returncode is None:
                     with suppress(ProcessLookupError, OSError, TimeoutError):
@@ -333,6 +407,7 @@ class ALSStreamBridge:
 
         except (subprocess.SubprocessError, OSError, RuntimeError, ValueError) as e:
             self.status_message = f"Device connection error: {e!s}"
+            self._broadcast_status("danger")
             await asyncio.sleep(2.0)
 
     async def _worker_loop(self) -> None:
