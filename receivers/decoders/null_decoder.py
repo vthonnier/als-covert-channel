@@ -35,4 +35,3 @@ class NullDecoder(BaseDecoder):
 
     def get_state(self) -> dict[str, Any]:
         return {"active": False}
-

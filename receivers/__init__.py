@@ -31,4 +31,3 @@ __all__ = [
     "get_decoder_registry",
     "get_preprocessor_registry",
 ]
-

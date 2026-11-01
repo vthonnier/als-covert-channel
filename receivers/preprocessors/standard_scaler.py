@@ -10,13 +10,28 @@ from __future__ import annotations
 
 import collections
 import math
-from typing import Any
+from typing import Any, ClassVar
 
 from receivers.base import BasePreprocessor, ProcessedSample, RawSample
 
 
 class StandardScalerPreprocessor(BasePreprocessor):
     """Z-score normalizer with rolling statistics window."""
+
+    parameters_schema: ClassVar[dict[str, Any]] = {
+        "window_size": {
+            "type": "int",
+            "default": 50,
+            "min": 5,
+            "max": 1000,
+            "description": "Number of rolling samples used to calculate mean and std",
+        },
+        "epsilon": {
+            "type": "float",
+            "default": 1e-4,
+            "description": "Zero-division safety epsilon",
+        },
+    }
 
     def __init__(self, window_size: int = 50, epsilon: float = 1e-4) -> None:
         self.window_size = window_size
@@ -38,23 +53,6 @@ class StandardScalerPreprocessor(BasePreprocessor):
             "Calculates rolling mean (μ) and sample standard deviation (σ), "
             "normalizing the signal to z = (x - μ) / σ to isolate optical pulses."
         )
-
-    @property
-    def parameters_schema(self) -> dict[str, Any]:
-        return {
-            "window_size": {
-                "type": "int",
-                "default": 50,
-                "min": 5,
-                "max": 1000,
-                "description": "Number of rolling samples used to calculate mean and std",
-            },
-            "epsilon": {
-                "type": "float",
-                "default": 1e-4,
-                "description": "Zero-division safety epsilon",
-            },
-        }
 
     def reset(self) -> None:
         self._buffer.clear()

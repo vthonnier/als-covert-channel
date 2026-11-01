@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 import random
-from typing import Any
+from typing import Any, ClassVar
 
 from PIL import Image, ImageDraw
 
@@ -24,7 +24,7 @@ class RGBWColorGenerator(BaseLuminanceGenerator):
     """Generates optical frames cycling across discrete Red, Green, Blue, and White channels."""
 
     default_fps: float = 3.0
-    parameters_schema = {
+    parameters_schema: ClassVar[dict[str, Any]] = {
         "width": {
             "type": "int",
             "default": 640,
@@ -43,7 +43,7 @@ class RGBWColorGenerator(BaseLuminanceGenerator):
         },
     }
 
-    COLOR_MAP: dict[str, tuple[int, int, int]] = {
+    COLOR_MAP: ClassVar[dict[str, tuple[int, int, int]]] = {
         "R": (255, 0, 0),  # Red channel peak
         "G": (0, 255, 0),  # Green channel peak
         "B": (0, 0, 255),  # Blue channel peak
@@ -51,7 +51,7 @@ class RGBWColorGenerator(BaseLuminanceGenerator):
         "K": (0, 0, 0),  # Blank (Black)
     }
 
-    LUMINANCE_WEIGHTS: dict[str, float] = {
+    LUMINANCE_WEIGHTS: ClassVar[dict[str, float]] = {
         "R": 0.2126,
         "G": 0.7152,
         "B": 0.0722,

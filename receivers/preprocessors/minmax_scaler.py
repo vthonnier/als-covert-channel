@@ -9,13 +9,21 @@ from __future__ import annotations
 
 import collections
 import math
-from typing import Any
+from typing import Any, ClassVar
 
 from receivers.base import BasePreprocessor, ProcessedSample, RawSample
 
 
 class MinMaxPreprocessor(BasePreprocessor):
     """Normalizes rolling signal into bounded range [0.0, 1.0]."""
+
+    parameters_schema: ClassVar[dict[str, Any]] = {
+        "window_size": {
+            "type": "int",
+            "default": 50,
+            "description": "Rolling sample window to determine min and max",
+        },
+    }
 
     def __init__(self, window_size: int = 50, epsilon: float = 1e-4) -> None:
         self.window_size = window_size
@@ -37,16 +45,6 @@ class MinMaxPreprocessor(BasePreprocessor):
             "Scales time-series values into the range [0.0, 1.0] using rolling extrema, "
             "making amplitude thresholds independent of absolute lux scale."
         )
-
-    @property
-    def parameters_schema(self) -> dict[str, Any]:
-        return {
-            "window_size": {
-                "type": "int",
-                "default": 50,
-                "description": "Rolling sample window to determine min and max",
-            },
-        }
 
     def reset(self) -> None:
         self._buffer.clear()

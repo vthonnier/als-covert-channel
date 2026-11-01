@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 import random
-from typing import Any
+from typing import Any, ClassVar
 
 from PIL import Image, ImageDraw
 
@@ -23,7 +23,7 @@ class MultilevelPAMGenerator(BaseLuminanceGenerator):
     """Generates optical frames with 4 distinct discrete luminance levels."""
 
     default_fps: float = 4.0
-    parameters_schema = {
+    parameters_schema: ClassVar[dict[str, Any]] = {
         "width": {
             "type": "int",
             "default": 640,
@@ -47,14 +47,14 @@ class MultilevelPAMGenerator(BaseLuminanceGenerator):
         },
     }
 
-    LEVEL_MAP: dict[str, int] = {
+    LEVEL_MAP: ClassVar[dict[str, int]] = {
         "0": 0,  # 0% - Off / Dark
         "1": 85,  # 33% - Low
         "2": 170,  # 66% - Medium
         "3": 255,  # 100% - Full Bright
     }
 
-    SYMBOL_LABELS: dict[str, str] = {
+    SYMBOL_LABELS: ClassVar[dict[str, str]] = {
         "0": "L0 (0% - Dark)",
         "1": "L1 (33% - Low)",
         "2": "L2 (66% - Mid)",

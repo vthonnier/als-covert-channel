@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 import random
-from typing import Any
+from typing import Any, ClassVar
 
 from PIL import Image, ImageDraw
 
@@ -23,7 +23,7 @@ class BinaryOOKGenerator(BaseLuminanceGenerator):
     """Generates optical frames for binary sequences using On-Off Keying."""
 
     default_fps: float = 5.0
-    parameters_schema = {
+    parameters_schema: ClassVar[dict[str, Any]] = {
         "width": {
             "type": "int",
             "default": 640,

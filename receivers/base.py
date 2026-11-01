@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 
 @dataclass
@@ -67,7 +67,7 @@ class BasePreprocessor(ABC):
     filtering, detrending, calculating online statistics, and normalizing).
     """
 
-    parameters_schema: dict[str, Any] = {}
+    parameters_schema: ClassVar[dict[str, Any]] = {}
 
     @property
     @abstractmethod
@@ -125,7 +125,7 @@ class BaseDecoder(ABC):
     transmitted symbols, clock synchronization, or message payloads.
     """
 
-    parameters_schema: dict[str, Any] = {}
+    parameters_schema: ClassVar[dict[str, Any]] = {}
 
     @property
     @abstractmethod
@@ -175,4 +175,3 @@ class BaseDecoder(ABC):
             "parameters_schema": self.parameters_schema,
             "state": self.get_state(),
         }
-

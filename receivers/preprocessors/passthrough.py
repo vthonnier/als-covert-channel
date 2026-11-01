@@ -8,13 +8,21 @@ from __future__ import annotations
 
 import collections
 import math
-from typing import Any
+from typing import Any, ClassVar
 
 from receivers.base import BasePreprocessor, ProcessedSample, RawSample
 
 
 class PassthroughPreprocessor(BasePreprocessor):
     """Raw sensor stream passthrough with statistical monitoring."""
+
+    parameters_schema: ClassVar[dict[str, Any]] = {
+        "window_size": {
+            "type": "int",
+            "default": 50,
+            "description": "Rolling sample window for mean/std monitoring",
+        },
+    }
 
     def __init__(self, window_size: int = 50) -> None:
         self.window_size = window_size
@@ -31,16 +39,6 @@ class PassthroughPreprocessor(BasePreprocessor):
     @property
     def description(self) -> str:
         return "Preserves raw sensor measurements without scaling or normalization."
-
-    @property
-    def parameters_schema(self) -> dict[str, Any]:
-        return {
-            "window_size": {
-                "type": "int",
-                "default": 50,
-                "description": "Rolling sample window for mean/std monitoring",
-            },
-        }
 
     def reset(self) -> None:
         self._buffer.clear()
@@ -66,4 +64,3 @@ class PassthroughPreprocessor(BasePreprocessor):
             std=round(std, 2),
             metadata={"mode": "unmodified"},
         )
-

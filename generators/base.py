@@ -7,7 +7,7 @@ import io
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from PIL import Image
 
@@ -70,7 +70,7 @@ class GenerationResult:
 
         for frame in self.frames:
             # Decode base64 image data
-            header, b64_data = frame.data_url.split(",", 1)
+            _header, b64_data = frame.data_url.split(",", 1)
             raw_bytes = base64.b64decode(b64_data)
             img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
             pil_images.append(img)
@@ -106,7 +106,7 @@ class GenerationResult:
         saved_paths: list[Path] = []
 
         for frame in self.frames:
-            header, b64_data = frame.data_url.split(",", 1)
+            _header, b64_data = frame.data_url.split(",", 1)
             raw_bytes = base64.b64decode(b64_data)
             img = Image.open(io.BytesIO(raw_bytes))
             filename = f"{prefix}{frame.index:04d}_{frame.symbol}.png"
@@ -129,7 +129,7 @@ class BaseLuminanceGenerator(ABC):
     """
 
     default_fps: float = 5.0
-    parameters_schema: dict[str, Any] = {}
+    parameters_schema: ClassVar[dict[str, Any]] = {}
 
     @property
     @abstractmethod

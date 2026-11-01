@@ -52,4 +52,3 @@ def test_api_receiver_status():
     data = resp.json()
     assert "preprocessor" in data
     assert "decoder" in data
-
