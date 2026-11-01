@@ -51,4 +51,3 @@ def test_api_export_gif():
 def test_api_generator_not_found():
     resp = client.get("/api/generators/non_existent_gen/export-gif?code=1010")
     assert resp.status_code == 404
-

@@ -26,6 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from generators.registry import get_registry
+from receivers.registry import get_decoder_registry, get_preprocessor_registry
 from web_app.bridge import ALSStreamBridge
 from web_app.config import (
     DEFAULT_HOST,
@@ -132,6 +133,8 @@ async def stream_lux(request: Request):
             "sensor_name": bridge.sensor_name,
             "source": bridge.source,
             "status": bridge.status_message,
+            "preprocessor": bridge.pipeline.preprocessor.id,
+            "decoder": bridge.pipeline.decoder.id,
         }
         yield f"data: {json.dumps(init_payload)}\n\n"
 
@@ -165,9 +168,15 @@ async def stream_lux(request: Request):
 async def export_csv():
     """Generates and downloads a CSV of all recorded illuminance samples."""
     with io.StringIO() as buffer:
-        buffer.write("host_ts_s,device_epoch_ms,lux\n")
+        buffer.write("host_ts_s,device_epoch_ms,raw_lux,processed_val,mean,std\n")
         for sample in bridge.get_history_snapshot():
-            buffer.write(f"{sample['ts']:.3f},{sample['dev_ts']},{sample['lux']:.2f}\n")
+            raw_lux = sample.get("lux", 0.0)
+            proc_val = sample.get("processed", raw_lux)
+            m = sample.get("mean", raw_lux)
+            s = sample.get("std", 0.0)
+            buffer.write(
+                f"{sample['ts']:.3f},{sample['dev_ts']},{raw_lux:.2f},{proc_val:.4f},{m:.2f},{s:.2f}\n"
+            )
         csv_content = buffer.getvalue()
 
     filename = f"als_lux_{int(time.time())}.csv"
@@ -176,6 +185,60 @@ async def export_csv():
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# --- Receiver Pipeline Routes (Preprocessing & Decoding) ---
+
+
+class SwitchPipelineRequest(BaseModel):
+    id: str
+    params: dict = {}
+
+
+@app.get("/api/receivers/preprocessors", summary="List Available Signal Preprocessors")
+async def list_preprocessors():
+    """Returns all dynamically discovered time-series preprocessors."""
+    reg = get_preprocessor_registry()
+    return {
+        "preprocessors": reg.list_info(),
+        "active": bridge.pipeline.preprocessor.id,
+    }
+
+
+@app.get("/api/receivers/decoders", summary="List Available Signal Decoders")
+async def list_decoders():
+    """Returns all dynamically discovered optical decoders."""
+    reg = get_decoder_registry()
+    return {
+        "decoders": reg.list_info(),
+        "active": bridge.pipeline.decoder.id,
+    }
+
+
+@app.post("/api/receivers/preprocessor", summary="Switch Active Signal Preprocessor")
+async def switch_preprocessor(req: SwitchPipelineRequest):
+    """Dynamically activates a preprocessor in the receiver pipeline."""
+    try:
+        info = bridge.set_preprocessor(req.id, **req.params)
+        return {"status": "ok", "active": info}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/receivers/decoder", summary="Switch Active Signal Decoder")
+async def switch_decoder(req: SwitchPipelineRequest):
+    """Dynamically activates a decoder in the receiver pipeline."""
+    try:
+        info = bridge.set_decoder(req.id, **req.params)
+        return {"status": "ok", "active": info}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/receivers/status", summary="Get Receiver Pipeline Status")
+async def get_receiver_status():
+    """Returns the current state and configuration of active receiver stages."""
+    return bridge.get_pipeline_status()
 
 
 # --- Code Generator Routes ---

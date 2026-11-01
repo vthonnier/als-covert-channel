@@ -18,4 +18,3 @@ __all__ = [
     "GeneratorRegistry",
     "get_registry",
 ]
-

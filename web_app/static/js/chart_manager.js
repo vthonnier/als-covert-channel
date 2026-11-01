@@ -7,7 +7,23 @@ class ALSChartManager {
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
     this.chart = null;
     this.windowSeconds = 30; // default 30s rolling window (0 = all)
+    this.dataMode = 'raw'; // 'raw' or 'processed'
     this._initChart();
+  }
+
+  setDataMode(mode) {
+    this.dataMode = mode === 'processed' ? 'processed' : 'raw';
+    if (this.chart) {
+      if (this.dataMode === 'processed') {
+        this.chart.data.datasets[0].label = 'Preprocessed Signal';
+        this.chart.options.scales.y.beginAtZero = false;
+        this.chart.options.plugins.tooltip.callbacks.label = (ctx) => `${ctx.parsed.y.toFixed(3)}`;
+      } else {
+        this.chart.data.datasets[0].label = 'Illuminance (lux)';
+        this.chart.options.scales.y.beginAtZero = true;
+        this.chart.options.plugins.tooltip.callbacks.label = (ctx) => `${ctx.parsed.y.toFixed(2)} lux`;
+      }
+    }
   }
 
   _initChart() {
@@ -113,7 +129,8 @@ class ALSChartManager {
       return d.toLocaleTimeString('en-US', { hour12: false }) + '.' + Math.floor(d.getMilliseconds() / 100);
     });
 
-    this.chart.data.datasets[0].data = visiblePoints.map(p => p.lux);
+    const valKey = this.dataMode === 'processed' ? 'processed' : 'lux';
+    this.chart.data.datasets[0].data = visiblePoints.map(p => (p[valKey] !== undefined ? p[valKey] : p.lux));
     this.chart.update('none');
 
     return visiblePoints;

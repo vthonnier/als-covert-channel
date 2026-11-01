@@ -10,6 +10,8 @@ import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager, suppress
 
+from receivers.pipeline import ReceiverPipeline
+
 from .config import (
     ALS_STREAMER_DIR,
     DEX_REMOTE,
@@ -67,6 +69,9 @@ class ALSStreamBridge:
         self.sensor_name = "Detecting sensor..."
         self.status_message = "Initializing"
 
+        # Signal processing pipeline (preprocessing & decoding)
+        self.pipeline = ReceiverPipeline()
+
     @asynccontextmanager
     async def subscribe(self) -> AsyncGenerator[asyncio.Queue, None]:
         """Asynchronous context manager for SSE client subscriptions."""
@@ -91,12 +96,15 @@ class ALSStreamBridge:
     def record_sample(
         self, host_ts: float, lux: float, dev_ts: int | None = None
     ) -> None:
-        """Record sample, update online metrics, and broadcast to SSE subscribers."""
+        """Record sample, run receiver pipeline, update metrics, and broadcast to SSE subscribers."""
         if self.paused:
             return
 
         if self.session_start_time is None:
             self.session_start_time = host_ts
+
+        # Execute receiver pipeline (preprocessing + decoding)
+        proc = self.pipeline.process(host_ts, lux, dev_ts)
 
         self.session_count += 1
         self.session_sum += lux
@@ -105,9 +113,15 @@ class ALSStreamBridge:
         self.session_max = max(self.session_max, lux)
 
         sample = {
-            "ts": round(host_ts, 3),
-            "dev_ts": dev_ts or int(host_ts * 1000),
-            "lux": round(lux, 2),
+            "ts": round(proc.ts, 3),
+            "dev_ts": proc.dev_ts,
+            "lux": round(proc.raw_lux, 2),
+            "processed": round(proc.value, 4),
+            "mean": round(proc.mean, 2),
+            "std": round(proc.std, 2),
+            "preprocessor": self.pipeline.preprocessor.id,
+            "decoder": self.pipeline.decoder.id,
+            "decoded": proc.decoded.to_dict() if proc.decoded else None,
         }
         self.latest_sample = sample
         self.history.append(sample)
@@ -115,7 +129,8 @@ class ALSStreamBridge:
         self.broadcast({"type": "point", "data": sample})
 
     def clear(self) -> None:
-        """Reset history buffer and session statistics."""
+        """Reset history buffer, pipeline states, and session statistics."""
+        self.pipeline.reset()
         self.history.clear()
         self.session_count = 0
         self.session_sum = 0.0
@@ -125,6 +140,20 @@ class ALSStreamBridge:
         self.session_start_time = time.time()
         self.latest_sample = None
         self.broadcast({"type": "cleared"})
+
+    def set_preprocessor(self, preprocessor_id: str, **params) -> dict:
+        """Dynamically switch active preprocessor in the pipeline."""
+        self.pipeline.set_preprocessor(preprocessor_id, **params)
+        return self.pipeline.preprocessor.get_info()
+
+    def set_decoder(self, decoder_id: str, **params) -> dict:
+        """Dynamically switch active decoder in the pipeline."""
+        self.pipeline.set_decoder(decoder_id, **params)
+        return self.pipeline.decoder.get_info()
+
+    def get_pipeline_status(self) -> dict:
+        """Return diagnostic status of active receiver pipeline."""
+        return self.pipeline.get_status()
 
     def set_source(self, source: str) -> None:
         """Switch source between 'device' and 'mock'."""
@@ -161,6 +190,8 @@ class ALSStreamBridge:
                 "source": self.source,
                 "paused": self.paused,
                 "status": self.status_message,
+                "preprocessor": self.pipeline.preprocessor.id,
+                "decoder": self.pipeline.decoder.id,
             }
 
         mean = self.session_sum / count
@@ -179,6 +210,8 @@ class ALSStreamBridge:
             "source": self.source,
             "paused": self.paused,
             "status": self.status_message,
+            "preprocessor": self.pipeline.preprocessor.id,
+            "decoder": self.pipeline.decoder.id,
         }
 
     def get_history_snapshot(self) -> list[dict]:

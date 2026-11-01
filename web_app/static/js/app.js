@@ -122,6 +122,11 @@
 
     // Update Current Lux & Category Tag
     document.getElementById('val-current').textContent = sample.lux.toFixed(1);
+    const procBadge = document.getElementById('processed-val-badge');
+    if (procBadge && sample.processed !== undefined) {
+      const sign = sample.processed > 0 ? '+' : '';
+      procBadge.textContent = `Preprocessed: ${sign}${sample.processed.toFixed(2)} (μ=${sample.mean || 0}, σ=${sample.std || 0})`;
+    }
     const cat = getLuxCategory(sample.lux);
     const catBadge = document.getElementById('lux-category');
     catBadge.textContent = cat.text;
@@ -201,6 +206,16 @@
             document.getElementById('source-select').value = msg.source;
             document.getElementById('tbl-source').textContent =
               msg.source === 'mock' ? 'Mock Simulation' : 'Android SensorManager';
+          }
+          if (msg.preprocessor) {
+            const prepSel = document.getElementById('preprocessor-select');
+            if (prepSel) prepSel.value = msg.preprocessor;
+            const tblPrep = document.getElementById('tbl-preprocessor');
+            if (tblPrep) tblPrep.textContent = msg.preprocessor;
+          }
+          if (msg.decoder) {
+            const tblDec = document.getElementById('tbl-decoder');
+            if (tblDec) tblDec.textContent = msg.decoder;
           }
           if (msg.history && msg.history.length > 0) {
             allPoints = msg.history;
@@ -282,6 +297,45 @@
       document.getElementById('tbl-source').textContent =
         src === 'mock' ? 'Mock Simulation' : 'Android SensorManager';
     });
+
+    // Signal View Navigation (Raw Lux vs Preprocessed Signal)
+    const btnViewRaw = document.getElementById('btn-view-raw');
+    const btnViewProc = document.getElementById('btn-view-processed');
+
+    if (btnViewRaw && btnViewProc) {
+      btnViewRaw.addEventListener('click', () => {
+        btnViewRaw.classList.add('active');
+        btnViewProc.classList.remove('active');
+        chartManager.setDataMode('raw');
+        const visible = chartManager.render(allPoints);
+        updateMetrics(visible);
+      });
+
+      btnViewProc.addEventListener('click', () => {
+        btnViewProc.classList.add('active');
+        btnViewRaw.classList.remove('active');
+        chartManager.setDataMode('processed');
+        const visible = chartManager.render(allPoints);
+        updateMetrics(visible);
+      });
+    }
+
+    // Preprocessor Selector
+    const prepSelect = document.getElementById('preprocessor-select');
+    if (prepSelect) {
+      prepSelect.addEventListener('change', () => {
+        const prepId = prepSelect.value;
+        fetch('/api/receivers/preprocessor', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: prepId }),
+        });
+        const tblPrep = document.getElementById('tbl-preprocessor');
+        if (tblPrep) {
+          tblPrep.textContent = prepSelect.options[prepSelect.selectedIndex].text;
+        }
+      });
+    }
 
     // Export CSV
     const btnExport = document.getElementById('btn-export');

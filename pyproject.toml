@@ -33,7 +33,7 @@ als-sysfs = "als_streamer.als_sysfs_streamer:main"
 als-gen = "generators.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["als_streamer", "web_app", "generators"]
+packages = ["als_streamer", "web_app", "generators", "receivers"]
 
 [tool.ruff]
 line-length = 88

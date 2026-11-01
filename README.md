@@ -21,6 +21,18 @@ IS593_IoT_Security/
 │   ├── rgbw_stealth.py        # RGBW Multi-Channel Color Shift Keying
 │   └── README.md              # Documentation on writing new custom generators
 │
+├── receivers/                 # Receiver Signal Processing Pipeline (Preprocessors & Decoders)
+│   ├── base.py                # BasePreprocessor, BaseDecoder, RawSample, ProcessedSample
+│   ├── pipeline.py            # ReceiverPipeline orchestrator (Preprocess -> Decode)
+│   ├── registry.py            # Dynamic auto-discovery of preprocessors and decoders
+│   ├── preprocessors/         # Signal conditioning & normalization
+│   │   ├── standard_scaler.py # Rolling z-score normalization: z = (x - μ) / σ
+│   │   ├── minmax_scaler.py   # Rolling min-max scaling to [0.0, 1.0]
+│   │   └── passthrough.py     # Unmodified raw signal with statistical tracking
+│   ├── decoders/              # Future demodulation & symbol decoding
+│   │   └── null_decoder.py    # Baseline pass-through decoder
+│   └── README.md              # Documentation on writing preprocessors and decoders
+│
 ├── als_streamer/              # Hardware acquisition tools
 │   ├── als_sdk_streamer.py    # Public Android SensorManager API streamer (via app_process)
 │   ├── als_sysfs_streamer.py  # Direct kernel sysfs driver streamer (RGBW raw channels)
@@ -149,6 +161,7 @@ pip install -e .
 ## Features & Capabilities
 
 - **Optical Code Transmitter**: Selectable image/video code generators for covert channel experiments with dynamic auto-discovery.
+- **Receiver Processing Pipeline**: Modular preprocessor & decoder pipeline (`receivers/`) supporting live z-score normalization ($z = \frac{x - \mu}{\sigma}$), min-max scaling, and real-time visualization toggles.
 - **Dual Display Modes**: Embedded live preview directly alongside sensor metrics, or instant Full Page / Fullscreen mode to project maximum luminance onto the sensor.
 - **FastAPI Backend**: Native async event generator streaming Server-Sent Events (SSE) at $\approx 5\text{ Hz}$.
 - **Online Statistical Metrics**: Mean ($\mu$), sample standard deviation ($\sigma$), min/max span, relative variation ($\%$), dynamic Hz rate.
