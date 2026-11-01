@@ -99,8 +99,7 @@
   }
 
   // Refresh Hero card displays based on active dataMode
-  function refreshHeroMetric(sample) {
-    if (!sample) return;
+  function refreshHeroMetric(sample = null) {
     const isProc = chartManager && chartManager.dataMode === 'processed';
     const mainTitle = document.getElementById('metric-main-title');
     const valCurrent = document.getElementById('val-current');
@@ -109,22 +108,32 @@
 
     if (isProc) {
       if (mainTitle) mainTitle.textContent = "Preprocessed Signal";
-      const pVal = sample.processed !== undefined ? sample.processed : sample.lux;
-      if (valCurrent) {
-        const sign = pVal > 0 ? '+' : '';
-        valCurrent.textContent = `${sign}${pVal.toFixed(3)}`;
-      }
       if (valUnit) valUnit.textContent = "norm";
-      if (procBadge) {
-        procBadge.textContent = `Raw Input: ${sample.lux.toFixed(1)} lux (μ=${sample.mean || 0}, σ=${sample.std || 0})`;
+      if (sample && sample.lux !== undefined) {
+        const pVal = sample.processed !== undefined ? sample.processed : sample.lux;
+        if (valCurrent) {
+          const sign = pVal > 0 ? '+' : '';
+          valCurrent.textContent = `${sign}${pVal.toFixed(3)}`;
+        }
+        if (procBadge) {
+          procBadge.textContent = `Raw Input: ${sample.lux.toFixed(1)} lux (μ=${sample.mean || 0}, σ=${sample.std || 0})`;
+        }
+      } else {
+        if (valCurrent) valCurrent.textContent = "--";
+        if (procBadge) procBadge.textContent = "Raw Input: -- lux";
       }
     } else {
       if (mainTitle) mainTitle.textContent = "Current Illuminance";
-      if (valCurrent) valCurrent.textContent = sample.lux.toFixed(1);
       if (valUnit) valUnit.textContent = "lux";
-      if (procBadge && sample.processed !== undefined) {
-        const sign = sample.processed > 0 ? '+' : '';
-        procBadge.textContent = `Preprocessed: ${sign}${sample.processed.toFixed(2)} (μ=${sample.mean || 0}, σ=${sample.std || 0})`;
+      if (sample && sample.lux !== undefined) {
+        if (valCurrent) valCurrent.textContent = sample.lux.toFixed(1);
+        if (procBadge && sample.processed !== undefined) {
+          const sign = sample.processed > 0 ? '+' : '';
+          procBadge.textContent = `Preprocessed: ${sign}${sample.processed.toFixed(2)} (μ=${sample.mean || 0}, σ=${sample.std || 0})`;
+        }
+      } else {
+        if (valCurrent) valCurrent.textContent = "--";
+        if (procBadge) procBadge.textContent = "Preprocessed: --";
       }
     }
   }
@@ -261,6 +270,7 @@
 
     chartManager.clear();
     updateMetrics([]);
+    refreshHeroMetric(null);
   }
 
   // Establish SSE Stream Connection
@@ -402,7 +412,8 @@
         chartManager.setDataMode('raw');
         const visible = chartManager.render(allPoints);
         updateMetrics(visible);
-        if (allPoints.length > 0) refreshHeroMetric(allPoints[allPoints.length - 1]);
+        const lastSample = allPoints.length > 0 ? allPoints[allPoints.length - 1] : null;
+        refreshHeroMetric(lastSample);
       });
 
       btnViewProc.addEventListener('click', () => {
@@ -411,7 +422,8 @@
         chartManager.setDataMode('processed');
         const visible = chartManager.render(allPoints);
         updateMetrics(visible);
-        if (allPoints.length > 0) refreshHeroMetric(allPoints[allPoints.length - 1]);
+        const lastSample = allPoints.length > 0 ? allPoints[allPoints.length - 1] : null;
+        refreshHeroMetric(lastSample);
       });
     }
 
