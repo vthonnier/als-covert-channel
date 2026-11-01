@@ -3,6 +3,7 @@
 import asyncio
 import collections
 import math
+import os
 import random
 import subprocess
 import sys
@@ -245,6 +246,39 @@ class ALSStreamBridge:
     def _adb_cmd(self, *args) -> list[str]:
         return ["adb", *(["-s", self.serial] if self.serial else []), *args]
 
+    @staticmethod
+    def _adb_env() -> dict[str, str]:
+        """Return environment for ADB subprocesses (disables buggy libusb backend on Windows)."""
+        env = os.environ.copy()
+        if sys.platform == "win32":
+            # Platform-Tools 35-37 libusb backend on Windows crashes (0xc0000409) with
+            # Samsung USB composite interfaces; native WinUSB (ADB_LIBUSB=0) is stable.
+            env.setdefault("ADB_LIBUSB", "0")
+        return env
+
+    def _run_adb_daemon_init(self, restart: bool = False) -> None:
+        """Start (or restart) the ADB server without pipe inheritance hangs on Windows."""
+        env = self._adb_env()
+        if restart:
+            subprocess.run(
+                ["adb", "kill-server"],
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+                check=False,
+            )
+        subprocess.run(
+            ["adb", "start-server"],
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+            check=False,
+        )
+
     def _broadcast_status(self, level: str = "info") -> None:
         """Broadcast current status, backend mode, and sensor info to all SSE subscribers."""
         self.broadcast(
@@ -261,14 +295,36 @@ class ALSStreamBridge:
 
     async def _check_adb_device(self) -> tuple[bool, str]:
         """Check if target Android device is connected and online in ADB."""
+        env = self._adb_env()
         try:
+            # Ensure daemon is started cleanly with DEVNULL so fork-server never holds stdout pipes
+            await asyncio.to_thread(self._run_adb_daemon_init, False)
+
             res = await asyncio.to_thread(
                 subprocess.run,
                 self._adb_cmd("devices"),
+                env=env,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
-                timeout=5,
+                timeout=8,
             )
+            if res.returncode != 0 and (
+                "protocol fault" in res.stderr.lower()
+                or "connection reset" in res.stderr.lower()
+            ):
+                # Recover from a crashed libusb ADB daemon by restarting with ADB_LIBUSB=0
+                await asyncio.to_thread(self._run_adb_daemon_init, True)
+                res = await asyncio.to_thread(
+                    subprocess.run,
+                    self._adb_cmd("devices"),
+                    env=env,
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=8,
+                )
+
             if res.returncode != 0:
                 return False, f"ADB error: {res.stderr.strip()}"
             lines = [ln.strip() for ln in res.stdout.strip().splitlines() if ln.strip()]
@@ -280,7 +336,7 @@ class ALSStreamBridge:
             if not devices:
                 return (
                     False,
-                    "No Android device detected on ADB. Connect phone via USB or switch to Mock mode.",
+                    "No Android device detected on ADB. Unplug/replug USB cable or switch to Mock mode.",
                 )
             if self.serial:
                 matching = [d for d in devices if d[0] == self.serial]
@@ -293,7 +349,7 @@ class ALSStreamBridge:
             if state != "device":
                 return (
                     False,
-                    f"Android device {serial} is {state}. Please unlock screen and grant USB debugging.",
+                    f"Android device {serial} is {state}. Unplug & replug USB cable (with screen unlocked).",
                 )
             return True, serial
         except (subprocess.SubprocessError, OSError, TimeoutError) as e:
@@ -337,9 +393,12 @@ class ALSStreamBridge:
                 raise FileNotFoundError(f"DEX not found at {dex}")
 
             # Non-blocking ADB push
+            env = self._adb_env()
             push_res = await asyncio.to_thread(
                 subprocess.run,
                 self._adb_cmd("push", str(dex), DEX_REMOTE),
+                env=env,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 timeout=10,
@@ -357,6 +416,8 @@ class ALSStreamBridge:
             # Asynchronous subprocess with non-blocking stdout reading
             self._proc = await asyncio.create_subprocess_exec(
                 *cmd,
+                env=env,
+                stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,
             )

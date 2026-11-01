@@ -16,10 +16,14 @@ Usage:
 """
 
 import argparse
+import os
 import subprocess
 import sys
 import time
 from contextlib import contextmanager
+
+if sys.platform == "win32":
+    os.environ.setdefault("ADB_LIBUSB", "0")
 
 SYSFS_DIR = "/sys/class/sensors/light_sensor"
 # Channel names for raw_data of the TMD49xx driver (extra fields kept as ch<N>).

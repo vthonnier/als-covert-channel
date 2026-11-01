@@ -12,11 +12,15 @@ Usage:
 """
 
 import argparse
+import os
 import subprocess
 import sys
 import time
 from contextlib import contextmanager
 from pathlib import Path
+
+if sys.platform == "win32":
+    os.environ.setdefault("ADB_LIBUSB", "0")
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -38,7 +42,17 @@ def stream(serial=None, duration=None):
     """Yield (device_ts_ms, host_ts_s, lux) tuples until stopped."""
     dex = build()  # compiles java/LightStreamer.java if it changed
     subprocess.run(
-        adb_cmd(serial, "push", str(dex), DEX_REMOTE), check=True, capture_output=True
+        ["adb", "start-server"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    subprocess.run(
+        adb_cmd(serial, "push", str(dex), DEX_REMOTE),
+        stdin=subprocess.DEVNULL,
+        check=True,
+        capture_output=True,
     )
     cmd = adb_cmd(
         serial,
