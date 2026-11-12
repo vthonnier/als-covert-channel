@@ -1,0 +1,950 @@
+/**
+ * Beacon Lab client: build beacon videos, play them (A/B, fullscreen), run
+ * trials and parameter-sweep campaigns, monitor the live decoder and plot
+ * aggregated results.
+ */
+
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const api = async (url, opts = {}) => {
+    const resp = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+    return data;
+  };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const fmt = (v, nd = 2) => (v === null || v === undefined || Number.isNaN(v) ? '--'
+    : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : v.toFixed(nd)) : String(v));
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tick = (v) => (v === true ? '<span class="ok">✓</span>' : v === false ? '<span class="ko">✗</span>' : '<span class="muted">–</span>');
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } },
+  };
+
+  // ------------------------------------------------------------------ state
+  let schema = {};
+  let sources = [];
+  let videos = [];
+  let currentVideo = null;
+  let activeTrial = null;
+  let waveChart = null;
+  let resultsChart = null;
+  let selectedCampaign = null;
+  let campaignRunning = false;
+  let stopRequested = false;
+
+  const GROUPS = [
+    ['Protocol', ['scheme', 'amplitude_pct', 'id_bits', 'checksum', 'repeats']],
+    ['LOCK preamble & framing', ['preamble', 'lock_freq', 'lock_s', 'lock_amplitude_pct', 'gap_s', 'lead_s', 'tail_s']],
+    ['FSK', ['freqs', 'slot_s', 'margin_s']],
+    ['PN / BPSK', ['chip_rate', 'pn_length']],
+    ['Source & encoding', ['source', 'source_start_s', 'gray_level', 'width', 'fps', 'crf', 'preset', 'dither', 'dither_block', 'build_reference']],
+  ];
+
+  const PRESETS = {
+    fsk_default: { scheme: 'fsk', amplitude_pct: 1, preamble: true, checksum: true, slot_s: 20, margin_s: 1, lock_s: 6, gap_s: 2, lead_s: 3, tail_s: 2, id_bits: 8, repeats: 1, freqs: '0.5,0.8,1.1,1.4' },
+    fsk_legacy: { scheme: 'fsk', amplitude_pct: 0.5, preamble: false, checksum: false, slot_s: 20, margin_s: 1, lead_s: 5, tail_s: 0, id_bits: 8, repeats: 1, freqs: '0.5,0.8,1.1,1.4' },
+    pn_default: { scheme: 'pn', amplitude_pct: 1, preamble: true, checksum: true, chip_rate: 2, pn_length: 15, lock_s: 6, gap_s: 2, lead_s: 3, tail_s: 2, id_bits: 8, repeats: 1 },
+    fast_test: { scheme: 'fsk', amplitude_pct: 1, preamble: true, checksum: true, slot_s: 6, margin_s: 1, lock_s: 4, gap_s: 1.5, lead_s: 2, tail_s: 1, id_bits: 4, repeats: 1 },
+  };
+
+  // ------------------------------------------------------------------- tabs
+  function setupTabs() {
+    document.querySelectorAll('[data-lab-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-lab-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('[data-lab-pane]').forEach((p) => p.classList.toggle('active', p.dataset.labPane === btn.dataset.labTab));
+        store.set('lab.tab', btn.dataset.labTab);
+        if (btn.dataset.labTab === 'trials') loadVideos();
+        if (btn.dataset.labTab === 'campaigns') loadCampaigns();
+        if (btn.dataset.labTab === 'results') loadResults();
+      });
+    });
+    const tab = store.get('lab.tab', 'build');
+    const btn = document.querySelector(`[data-lab-tab="${tab}"]`);
+    if (btn) btn.click();
+  }
+
+  // -------------------------------------------------------------- the form
+  function inputFor(key, spec, value) {
+    const id = `bp-${key}`;
+    if (key === 'source') {
+      const opts = sources.map((s) => `<option value="${esc(s.id)}" ${s.id === value ? 'selected' : ''}>${esc(s.name)}${s.duration ? ` (${s.duration.toFixed(0)} s, ${s.width}×${s.height})` : ''}</option>`).join('');
+      return `<select id="${id}" data-key="${key}" data-type="str">${opts}</select>`;
+    }
+    if (spec.type === 'select') {
+      const opts = spec.options.map((o) => `<option value="${esc(o)}" ${String(o) === String(value) ? 'selected' : ''}>${esc(o)}</option>`).join('');
+      return `<select id="${id}" data-key="${key}" data-type="${typeof spec.options[0] === 'number' ? 'int' : 'str'}">${opts}</select>`;
+    }
+    if (spec.type === 'bool') {
+      return `<input type="checkbox" id="${id}" data-key="${key}" data-type="bool" ${value ? 'checked' : ''}>`;
+    }
+    const step = spec.type === 'int' ? '1' : 'any';
+    const type = spec.type === 'str' ? 'text' : 'number';
+    return `<input type="${type}" step="${step}" id="${id}" data-key="${key}" data-type="${spec.type}" value="${esc(value)}">`;
+  }
+
+  function renderForm(values) {
+    const form = $('b-form');
+    form.innerHTML = GROUPS.map(([title, keys]) => {
+      const rows = keys.filter((k) => schema[k]).map((k) => {
+        const spec = schema[k];
+        const v = values[k] !== undefined ? values[k] : spec.default;
+        return `<label class="param" title="${esc(spec.description || '')}"><span>${esc(k)}</span>${inputFor(k, spec, v)}</label>`;
+      }).join('');
+      return `<fieldset data-group="${esc(title)}"><legend>${esc(title)}</legend>${rows}</fieldset>`;
+    }).join('');
+    form.querySelectorAll('[data-key]').forEach((el) => el.addEventListener('change', onFormChange));
+    syncSchemeGroups();
+  }
+
+  function syncSchemeGroups() {
+    const scheme = (getParams().scheme || 'fsk');
+    document.querySelectorAll('#b-form fieldset').forEach((fs) => {
+      const g = fs.dataset.group;
+      fs.classList.toggle('dimmed', (g === 'FSK' && scheme !== 'fsk') || (g === 'PN / BPSK' && scheme !== 'pn'));
+    });
+  }
+
+  function readInput(el) {
+    const t = el.dataset.type;
+    if (t === 'bool') return el.checked;
+    if (t === 'int') return parseInt(el.value, 10);
+    if (t === 'float') return parseFloat(el.value);
+    return el.value;
+  }
+
+  function getParams() {
+    const out = {};
+    document.querySelectorAll('#b-form [data-key]').forEach((el) => { out[el.dataset.key] = readInput(el); });
+    return out;
+  }
+
+  function getBeaconId() { return parseInt($('b-id').value, 10) || 0; }
+
+  let previewTimer = null;
+  function onFormChange() {
+    store.set('lab.params', getParams());
+    store.set('lab.id', getBeaconId());
+    syncSchemeGroups();
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview, 250);
+  }
+
+  async function updatePreview() {
+    try {
+      const data = await api('/api/beacon/preview', { method: 'POST', body: { beacon_id: getBeaconId(), params: getParams() } });
+      const s = data.summary;
+      $('b-summary').innerHTML = `
+        <b>${s.scheme.toUpperCase()}</b> · ±${s.amplitude_pct}% ${s.lock_amplitude_pct ? `(LOCK ±${s.lock_amplitude_pct}%)` : '(no LOCK)'} ·
+        ${s.n_units} units × ${s.unit_s}s · frame ${s.frame_s}s · total <b>${s.total_s}s</b> · ${s.bitrate_bps} bit/s<br>
+        units: <code>${data.units.join(' ')}</code> · video id <code>${esc(data.video_id)}</code>`;
+      drawWave(data);
+    } catch (err) {
+      $('b-summary').innerHTML = `<span class="ko">${esc(err.message)}</span>`;
+    }
+  }
+
+  function drawWave(data) {
+    const g = data.waveform.gain;
+    const pts = g.map((v, i) => ({ x: i * data.waveform.dt, y: v * 100 }));
+    if (!waveChart) {
+      waveChart = new Chart($('b-wave').getContext('2d'), {
+        type: 'line',
+        data: { datasets: [{ data: pts, borderColor: '#38bdf8', borderWidth: 1, pointRadius: 0, tension: 0 }] },
+        options: {
+          animation: false, responsive: true, maintainAspectRatio: false, parsing: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { type: 'linear', title: { display: true, text: 't (s)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            y: { title: { display: true, text: 'gain (%)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+          },
+        },
+      });
+    } else {
+      waveChart.data.datasets[0].data = pts;
+      waveChart.update('none');
+    }
+  }
+
+  async function loadSchema() {
+    const [sc, src] = await Promise.all([api('/api/beacon/schema'), api('/api/beacon/sources')]);
+    schema = sc.parameters_schema;
+    sources = src.sources;
+    const saved = store.get('lab.params', null);
+    const values = saved || Object.fromEntries(Object.entries(schema).map(([k, v]) => [k, v.default]));
+    $('b-id').value = store.get('lab.id', 228);
+    renderForm(values);
+    updatePreview();
+    renderSweepRows();
+  }
+
+  function applyPreset(name) {
+    if (!PRESETS[name]) return;
+    const current = getParams();
+    renderForm({ ...current, ...PRESETS[name] });
+    onFormChange();
+  }
+
+  // ------------------------------------------------------------- render jobs
+  async function render(force) {
+    try {
+      const job = await api('/api/beacon/render', { method: 'POST', body: { beacon_id: getBeaconId(), params: getParams(), force } });
+      pollJobs();
+      if (job.status === 'done') loadVideos();
+    } catch (err) {
+      alert(`Render error: ${err.message}`);
+    }
+  }
+
+  let jobsTimer = null;
+  let lastDone = new Set();
+  async function pollJobs() {
+    clearTimeout(jobsTimer);
+    let busy = false;
+    try {
+      const { jobs } = await api('/api/beacon/jobs');
+      busy = jobs.some((j) => j.status === 'queued' || j.status === 'running');
+      $('b-jobs').innerHTML = jobs.length === 0 ? '<li class="muted">No job</li>' : jobs.slice(0, 12).map((j) => `
+        <li class="job ${j.status}">
+          <div class="job-head"><code>${esc(j.video_id)}</code><span>${esc(j.status)}</span></div>
+          <div class="progress-container"><div class="progress-bar" style="width:${(j.progress * 100).toFixed(1)}%"></div></div>
+          <div class="job-msg">${esc(j.error || j.message)} ${j.status === 'queued' || j.status === 'running' ? `<button type="button" class="link" data-cancel="${j.job_id}">cancel</button>` : ''}</div>
+        </li>`).join('');
+      $('b-jobs').querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', () => api(`/api/beacon/jobs/${b.dataset.cancel}/cancel`, { method: 'POST' }).then(pollJobs)));
+      const done = new Set(jobs.filter((j) => j.status === 'done').map((j) => j.job_id));
+      if ([...done].some((id) => !lastDone.has(id))) { loadVideos(); if (selectedCampaign) showCampaign(selectedCampaign); }
+      lastDone = done;
+    } catch (err) {
+      console.warn('jobs poll failed', err);
+    }
+    jobsTimer = setTimeout(pollJobs, busy ? 1000 : 5000);
+  }
+
+  // ----------------------------------------------------------------- videos
+  async function loadVideos() {
+    try {
+      videos = (await api('/api/beacon/videos')).videos;
+    } catch { videos = []; }
+    const rows = videos.map((v) => {
+      const a = v.analysis || {};
+      return `<tr class="${currentVideo && currentVideo.video_id === v.video_id ? 'selected' : ''}">
+        <td><code title="${esc(v.video_id)}">${esc(v.video_id.slice(0, 26))}</code></td>
+        <td>${v.beacon_id}</td><td>${esc(v.config.scheme)}</td>
+        <td>${fmt(v.config.amplitude * 100, 2)}</td>
+        <td>${esc(v.source.name)}${v.source.start_s ? ` @${v.source.start_s}s` : ''}</td>
+        <td>${a.realized_amplitude !== null && a.realized_amplitude !== undefined ? fmt(a.realized_amplitude * 100, 3) : '--'}</td>
+        <td>${fmt(a.content_interference, 2)}</td>
+        <td class="${a.lock_pred_ok === false ? 'ko' : a.lock_pred_ok ? 'ok' : ''}" title="ideal-sensor LOCK SNR (scene fluctuation as noise) / ratio; live detector needs SNR ≥ 8">${fmt(a.lock_pred_snr, 1)}</td>
+        <td>${fmt(v.video.duration_s, 0)}s</td>
+        <td class="actions"><button type="button" data-load="${esc(v.video_id)}">Load</button><button type="button" class="btn-danger" data-del="${esc(v.video_id)}">🗑</button></td>
+      </tr>`;
+    }).join('');
+    $('v-table').innerHTML = `<thead><tr><th>video</th><th>ID</th><th>scheme</th><th>amp %</th><th>source</th>
+      <th title="Amplitude measured after x264 encoding (%)">realized %</th><th title="Scene luminance fluctuation at the beacon frequencies, relative to the beacon amplitude">content ×</th><th title="Predicted LOCK SNR with an ideal sensor (needs ≥ 8)">LOCK SNR</th><th>dur</th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="10" class="muted">No video rendered yet (Build tab)</td></tr>'}</tbody>`;
+    $('v-table').querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => loadVideo(b.dataset.load)));
+    $('v-table').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Delete this video (and its reference)?')) return;
+      await api(`/api/beacon/videos/${b.dataset.del}`, { method: 'DELETE' });
+      loadVideos();
+    }));
+    const sel = $('a-video');
+    const keep = sel.value;
+    sel.innerHTML = '<option value="__legacy__">legacy layout (make_id.py)</option><option value="__build__">Build tab parameters</option>'
+      + videos.map((v) => `<option value="${esc(v.video_id)}">${esc(v.video_id)}</option>`).join('');
+    if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  }
+
+  function loadVideo(videoId) {
+    currentVideo = videos.find((v) => v.video_id === videoId) || null;
+    if (!currentVideo) return;
+    $('p-title').textContent = `Player — ${currentVideo.video_id} (ID ${currentVideo.beacon_id})`;
+    setPlayerVariant($('p-variant').value);
+    $('p-video-ref').src = currentVideo.reference_url || '';
+    loadVideos();
+  }
+
+  function setPlayerVariant(variant) {
+    if (!currentVideo) return;
+    const v = $('p-video');
+    const url = variant === 'reference' && currentVideo.reference_url ? currentVideo.reference_url : currentVideo.url;
+    v.dataset.variant = variant === 'reference' && currentVideo.reference_url ? 'reference' : 'beacon';
+    v.dataset.videoId = currentVideo.video_id;
+    v.src = url;
+  }
+
+  // Report player events to the server (timing for trials & mock simulation)
+  function bindReporting(videoEl) {
+    const send = (event) => {
+      if (!videoEl.dataset.videoId || videoEl.dataset.report === 'off') return;
+      api('/api/beacon/playback', {
+        method: 'POST',
+        body: { video_id: videoEl.dataset.videoId, event, position: videoEl.currentTime, variant: videoEl.dataset.variant || 'beacon' },
+      }).catch(() => {});
+    };
+    videoEl.addEventListener('playing', () => send('playing'));
+    videoEl.addEventListener('pause', () => { if (!videoEl.ended) send('pause'); });
+    videoEl.addEventListener('ended', () => send('ended'));
+    videoEl.addEventListener('seeked', () => { if (!videoEl.paused) send('seeked'); });
+  }
+
+  function toggleAB() {
+    const box = $('p-box');
+    const on = !box.classList.contains('ab');
+    box.classList.toggle('ab', on);
+    $('p-video-ref').style.display = on ? 'block' : 'none';
+    if (on) {
+      $('p-variant').value = 'beacon';
+      setPlayerVariant('beacon');
+    }
+  }
+
+  async function playInline() {
+    const v = $('p-video');
+    if (!currentVideo) return alert('Load a video first');
+    if (!v.paused) { v.pause(); if ($('p-box').classList.contains('ab')) $('p-video-ref').pause(); return; }
+    if ($('p-box').classList.contains('ab')) {
+      const r = $('p-video-ref');
+      r.currentTime = v.currentTime;
+      await Promise.all([v.play(), r.play()]).catch(() => {});
+    } else {
+      await v.play().catch(() => {});
+    }
+  }
+
+  // ------------------------------------------------------------- fullscreen
+  const fs = { el: null, video: null, hudTimer: null };
+  function openFs() {
+    fs.el.classList.add('active');
+    if (fs.el.requestFullscreen && !document.fullscreenElement) fs.el.requestFullscreen().catch(() => {});
+    showHud();
+  }
+  function closeFs() {
+    fs.video.pause();
+    fs.el.classList.remove('active');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+  function showHud(text) {
+    if (text !== undefined) $('lab-fs-info').textContent = text;
+    const hud = $('lab-fs-hud');
+    hud.classList.add('visible');
+    clearTimeout(fs.hudTimer);
+    fs.hudTimer = setTimeout(() => hud.classList.remove('visible'), 2500);
+  }
+  function loadFsVideo(video, variant = 'beacon') {
+    return new Promise((resolve) => {
+      const v = fs.video;
+      v.dataset.videoId = video.video_id;
+      v.dataset.variant = variant;
+      const url = variant === 'reference' ? video.reference_url : video.url;
+      if (v.src.endsWith(url)) { v.currentTime = 0; resolve(); return; }
+      const done = () => { v.removeEventListener('loadeddata', done); resolve(); };
+      v.addEventListener('loadeddata', done);
+      v.src = url;
+      v.load();
+      setTimeout(done, 8000);
+    });
+  }
+  function waitEnded(maxSeconds) {
+    return new Promise((resolve) => {
+      const v = fs.video;
+      let timer = null;
+      const finish = (reason) => { v.removeEventListener('ended', onEnd); clearInterval(poll); clearTimeout(timer); resolve(reason); };
+      const onEnd = () => finish('ended');
+      v.addEventListener('ended', onEnd);
+      const poll = setInterval(() => { if (stopRequested) finish('stopped'); }, 200);
+      timer = setTimeout(() => finish('timeout'), maxSeconds * 1000);
+    });
+  }
+
+  // ----------------------------------------------------------------- trials
+  function conditions() {
+    return {
+      distance_cm: parseFloat($('c-distance').value),
+      angle_deg: parseFloat($('c-angle').value),
+      flashlight_level: parseFloat($('c-flash').value),
+      screen_brightness_pct: parseFloat($('c-brightness').value),
+      display: $('c-display').value,
+      phone: $('c-phone').value,
+      ambient: $('c-ambient').value,
+      notes: $('c-notes').value,
+    };
+  }
+
+  async function runOneTrial(video, extra = {}) {
+    const settle = Math.max(0, parseFloat($('k-settle').value) || 0);
+    activeTrial = await api('/api/beacon/trials', { method: 'POST', body: { video_id: video.video_id, conditions: conditions(), ...extra } });
+    $('t-stop').disabled = false;
+    $('mon-trial').textContent = activeTrial.trial_id;
+    await loadFsVideo(video, 'beacon');
+    fs.video.pause();
+    fs.video.currentTime = 0;
+    showHud(`Settling ${settle}s · ID ${video.beacon_id} · ${video.video_id}`);
+    await sleep(settle * 1000);
+    if (stopRequested) return finishTrial(true);
+    showHud(`Playing · ID ${video.beacon_id}`);
+    await fs.video.play().catch((e) => console.warn(e));
+    const reason = await waitEnded((video.video.duration_s || 120) + 20);
+    if (reason !== 'ended') return finishTrial(true);
+    showHud('Capturing tail…');
+    await sleep(2500);
+    return finishTrial(false);
+  }
+
+  async function finishTrial(aborted) {
+    if (!activeTrial) return null;
+    const id = activeTrial.trial_id;
+    activeTrial = null;
+    $('t-stop').disabled = true;
+    $('mon-trial').textContent = 'none';
+    try {
+      const res = await api(`/api/beacon/trials/${id}/stop`, { method: 'POST', body: { aborted } });
+      const row = res.row;
+      const msg = aborted ? `Trial ${id} aborted` :
+        `Trial saved · expected ${row.expected_id} · known-start ${fmt(row.known_id)} ${row.known_correct ? '✓' : '✗'} · LOCK ${fmt(row.lock_id)} ${row.lock_correct ? '✓' : '✗'} · live ${fmt(row.live_id)}`;
+      $('t-status').textContent = msg;
+      showHud(msg);
+      return res;
+    } catch (err) {
+      $('t-status').textContent = `Stop failed: ${err.message}`;
+      return null;
+    }
+  }
+
+  async function runSingleTrial() {
+    if (!currentVideo) return alert('Load a video first (table on the left)');
+    if (campaignRunning) return;
+    stopRequested = false;
+    openFs();
+    try {
+      await runOneTrial(currentVideo);
+    } catch (err) {
+      alert(`Trial error: ${err.message}`);
+    }
+    await sleep(1500);
+    closeFs();
+    loadResults();
+  }
+
+  // -------------------------------------------------------------- campaigns
+  function sweepKeys() {
+    return ['beacon_id', ...GROUPS.flatMap(([, keys]) => keys).filter((k) => schema[k])];
+  }
+
+  function renderSweepRows(rows) {
+    const saved = rows || store.get('lab.sweeps', [{ key: 'amplitude_pct', values: '0.25,0.5,1,2' }]);
+    $('k-sweeps').innerHTML = '';
+    saved.forEach((r) => addSweepRow(r.key, r.values));
+    updateGridInfo();
+  }
+
+  function addSweepRow(key = 'amplitude_pct', values = '') {
+    if ($('k-sweeps').children.length >= 3) return;
+    const div = document.createElement('div');
+    div.className = 'lab-row sweep-row';
+    div.innerHTML = `<select class="sw-key">${sweepKeys().map((k) => `<option ${k === key ? 'selected' : ''}>${k}</option>`).join('')}</select>
+      <input type="text" class="sw-values grow" placeholder="comma separated values" value="${esc(values)}">
+      <button type="button" class="btn-danger sw-del">✕</button>`;
+    div.querySelector('.sw-del').addEventListener('click', () => { div.remove(); saveSweeps(); });
+    div.querySelectorAll('select,input').forEach((el) => el.addEventListener('change', saveSweeps));
+    $('k-sweeps').appendChild(div);
+  }
+
+  function parseValue(key, raw) {
+    const spec = schema[key] || { type: key === 'beacon_id' ? 'int' : 'str' };
+    const s = raw.trim();
+    if (spec.type === 'int') return parseInt(s, 10);
+    if (spec.type === 'float') return parseFloat(s);
+    if (spec.type === 'bool') return ['1', 'true', 'yes', 'on'].includes(s.toLowerCase());
+    if (spec.type === 'select' && typeof spec.options[0] === 'number') return Number(s);
+    return s;
+  }
+
+  function getSweep() {
+    const sweep = {};
+    document.querySelectorAll('.sweep-row').forEach((row) => {
+      const key = row.querySelector('.sw-key').value;
+      const raw = row.querySelector('.sw-values').value;
+      // 'freqs' values contain commas themselves: separate them with '|'
+      const parts = key === 'freqs' ? raw.split('|') : raw.split(/[,;]/);
+      const vals = parts.filter((p) => p.trim() !== '').map((p) => parseValue(key, p));
+      if (vals.length) sweep[key] = vals;
+    });
+    return sweep;
+  }
+
+  function saveSweeps() {
+    store.set('lab.sweeps', [...document.querySelectorAll('.sweep-row')].map((row) => ({
+      key: row.querySelector('.sw-key').value, values: row.querySelector('.sw-values').value,
+    })));
+    updateGridInfo();
+  }
+
+  // Physical conditions: not rendered, the operator changes the setup between blocks
+  const CONDITION_KEYS = ['distance_cm', 'angle_deg', 'flashlight_level', 'screen_brightness_pct', 'ambient_lux'];
+
+  function renderCondSweepRows() {
+    $('k-csweeps').innerHTML = '';
+    store.get('lab.csweeps', []).forEach((r) => addCondSweepRow(r.key, r.values));
+  }
+
+  function addCondSweepRow(key = 'distance_cm', values = '') {
+    if ($('k-csweeps').children.length >= 2) return;
+    const div = document.createElement('div');
+    div.className = 'lab-row csweep-row';
+    div.innerHTML = `<select class="cs-key">${CONDITION_KEYS.map((k) => `<option ${k === key ? 'selected' : ''}>${k}</option>`).join('')}</select>
+      <input type="text" class="cs-values grow" placeholder="comma separated values, in the order you want to play them" value="${esc(values)}">
+      <button type="button" class="btn-danger cs-del">✕</button>`;
+    div.querySelector('.cs-del').addEventListener('click', () => { div.remove(); saveCondSweeps(); });
+    div.querySelectorAll('select,input').forEach((el) => el.addEventListener('change', saveCondSweeps));
+    $('k-csweeps').appendChild(div);
+  }
+
+  function getCondSweep() {
+    const sweep = {};
+    document.querySelectorAll('.csweep-row').forEach((row) => {
+      const vals = row.querySelector('.cs-values').value.split(/[,;]/).map((v) => v.trim()).filter(Boolean)
+        .map((v) => (Number.isNaN(Number(v)) ? v : Number(v)));
+      if (vals.length) sweep[row.querySelector('.cs-key').value] = vals;
+    });
+    return sweep;
+  }
+
+  function saveCondSweeps() {
+    store.set('lab.csweeps', [...document.querySelectorAll('.csweep-row')].map((row) => ({
+      key: row.querySelector('.cs-key').value, values: row.querySelector('.cs-values').value,
+    })));
+    updateGridInfo();
+  }
+
+  function updateGridInfo() {
+    const sweep = getSweep();
+    const n = Object.values(sweep).reduce((acc, v) => acc * v.length, 1);
+    const setups = Object.values(getCondSweep()).reduce((acc, v) => acc * v.length, 1);
+    const per = parseInt($('k-n').value, 10) || 1;
+    const total = n * setups * per;
+    $('k-grid-info').textContent = `${n} point(s) × ${setups} setup(s) × ${per} trial(s) = ${total} trials (${n} video renders)`;
+  }
+
+  // Fullscreen prompt between physical setups; resolves true to continue, false if stopped
+  let promptLux = null;
+  function askSetup(values) {
+    const box = $('lab-fs-prompt');
+    $('lab-fs-prompt-body').innerHTML = Object.entries(values).map(([k, v]) => `${esc(k)} = ${esc(v)}`).join('<br>');
+    box.classList.add('visible');
+    return new Promise((resolve) => {
+      const done = (ok) => {
+        box.classList.remove('visible');
+        document.removeEventListener('keydown', onKey, true);
+        $('lab-fs-prompt-go').removeEventListener('click', onGo);
+        clearInterval(poll);
+        resolve(ok);
+      };
+      const onKey = (e) => {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); done(true); }
+      };
+      const onGo = () => done(true);
+      document.addEventListener('keydown', onKey, true);
+      $('lab-fs-prompt-go').addEventListener('click', onGo);
+      const poll = setInterval(() => {
+        $('lab-fs-prompt-lux').textContent = promptLux === null ? '--' : promptLux.toFixed(1);
+        if (stopRequested) done(false);
+      }, 200);
+    });
+  }
+
+  async function createCampaign() {
+    const idsMode = $('k-ids').value;
+    const body = {
+      name: $('k-name').value,
+      base_params: { ...getParams(), beacon_id: getBeaconId() },
+      sweep: getSweep(),
+      trials_per_point: parseInt($('k-n').value, 10) || 1,
+      random_ids: idsMode === 'random',
+      beacon_ids: idsMode === 'list' ? $('k-idlist').value.split(/[,; ]+/).filter(Boolean).map(Number) : null,
+      conditions: conditions(),
+      condition_sweep: getCondSweep(),
+    };
+    try {
+      const camp = await api('/api/beacon/campaigns', { method: 'POST', body });
+      selectedCampaign = camp.campaign_id;
+      await loadCampaigns();
+      pollJobs();
+    } catch (err) {
+      alert(`Campaign error: ${err.message}`);
+    }
+  }
+
+  async function loadCampaigns() {
+    let list = [];
+    try { list = (await api('/api/beacon/campaigns')).campaigns; } catch { /* empty */ }
+    $('k-table').innerHTML = `<thead><tr><th>name</th><th>sweep</th><th>videos</th><th>trials</th><th></th></tr></thead><tbody>${
+      list.map((c) => `<tr class="${c.campaign_id === selectedCampaign ? 'selected' : ''}">
+        <td>${esc(c.name)}</td><td>${esc(Object.entries({ ...c.sweep, ...(c.condition_sweep || {}) }).map(([k, v]) => `${k}=[${v.join(', ')}]`).join(' × ') || '—')}</td>
+        <td>${c.videos_ready}/${c.n_points}</td><td>${c.trials_done}/${c.trials_total}</td>
+        <td class="actions"><button type="button" data-open="${c.campaign_id}">Open</button><button type="button" data-res="${c.campaign_id}">📈</button><button type="button" class="btn-danger" data-delc="${c.campaign_id}">🗑</button></td></tr>`).join('')
+      || '<tr><td colspan="5" class="muted">No campaign</td></tr>'}</tbody>`;
+    $('k-table').querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { selectedCampaign = b.dataset.open; loadCampaigns(); }));
+    $('k-table').querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', () => {
+      $('r-campaign').value = b.dataset.res;
+      document.querySelector('[data-lab-tab="results"]').click();
+    }));
+    $('k-table').querySelectorAll('[data-delc]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Delete this campaign? (trials and videos are kept)')) return;
+      await api(`/api/beacon/campaigns/${b.dataset.delc}`, { method: 'DELETE' });
+      if (selectedCampaign === b.dataset.delc) selectedCampaign = null;
+      loadCampaigns();
+    }));
+    const sel = $('r-campaign');
+    const keep = sel.value;
+    sel.innerHTML = '<option value="">all trials</option>' + list.map((c) => `<option value="${c.campaign_id}">${esc(c.name)}</option>`).join('');
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
+    if (selectedCampaign) showCampaign(selectedCampaign);
+    else { $('k-points').innerHTML = ''; $('k-run').disabled = true; }
+  }
+
+  async function showCampaign(id) {
+    let camp;
+    try { camp = await api(`/api/beacon/campaigns/${id}`); } catch { return; }
+    $('k-detail-title').textContent = `Points — ${camp.name} (${camp.trials_done}/${camp.trials_total} trials)`;
+    const keys = [...Object.keys(camp.sweep), ...Object.keys(camp.condition_sweep || {})];
+    $('k-points').innerHTML = `<thead><tr>${keys.map((k) => `<th>${esc(k)}</th>`).join('')}<th>ID</th><th>dur</th><th>render</th><th>trials</th></tr></thead><tbody>${
+      camp.points.map((p) => `<tr><td>${keys.map((k) => esc(p.values[k])).join('</td><td>')}</td><td>${p.beacon_id}</td><td>${fmt(p.duration_s, 0)}s</td>
+        <td>${p.ready ? '<span class="ok">ready</span>' : p.job ? `${esc(p.job.status)} ${(p.job.progress * 100).toFixed(0)}%${p.job.error ? ` <span class="ko">${esc(p.job.error)}</span>` : ''}` : '—'}</td>
+        <td>${p.trials_done}/${camp.trials_per_point}</td></tr>`).join('')}</tbody>`;
+    $('k-run').disabled = campaignRunning || camp.videos_ready === 0;
+    const remaining = camp.points.reduce((acc, p) => acc + Math.max(0, camp.trials_per_point - p.trials_done) * (p.duration_s + 8), 0);
+    $('k-status').textContent = campaignRunning ? $('k-status').textContent : `≈ ${Math.round(remaining / 60)} min of playback remaining`;
+  }
+
+  async function runCampaign() {
+    if (!selectedCampaign || campaignRunning) return;
+    campaignRunning = true;
+    stopRequested = false;
+    $('k-run').disabled = true;
+    $('k-stop').disabled = false;
+    openFs();
+    let lastSetup = null;
+    try {
+      while (!stopRequested) {
+        const next = await api(`/api/beacon/campaigns/${selectedCampaign}/next`);
+        if (next.done) { $('k-status').textContent = 'Campaign complete'; showHud('Campaign complete'); break; }
+        if (!next.point) { showHud('Waiting for renders…'); $('k-status').textContent = 'Waiting for renders…'; await sleep(3000); continue; }
+        const p = next.point;
+        const label = Object.entries(p.values).map(([k, v]) => `${k}=${v}`).join(' ');
+        $('k-status').textContent = `Running point #${p.index} (${label}), trial ${p.trials_done + 1}`;
+        const setup = p.conditions || {};
+        if (Object.keys(setup).length && JSON.stringify(setup) !== lastSetup) {
+          // show the video's first frame so the phone can be positioned on the real screen
+          await loadFsVideo(next.video, 'beacon');
+          fs.video.pause();
+          if (!(await askSetup(setup))) break;
+          lastSetup = JSON.stringify(setup);
+        }
+        await runOneTrial(next.video, {
+          campaign_id: selectedCampaign, point: p.values, point_index: p.index,
+          conditions: { ...conditions(), ...setup },
+        });
+        showCampaign(selectedCampaign);
+        await sleep(1500);
+      }
+    } catch (err) {
+      alert(`Campaign error: ${err.message}`);
+    } finally {
+      if (activeTrial) await finishTrial(true);
+      campaignRunning = false;
+      $('k-stop').disabled = true;
+      closeFs();
+      showCampaign(selectedCampaign);
+      loadResults();
+    }
+  }
+
+  // ---------------------------------------------------------------- results
+  async function loadResults() {
+    const params = new URLSearchParams();
+    const x = $('r-x').value || store.get('lab.rx', 'amplitude_pct');
+    params.set('x', x);
+    const series = $('r-series').value || store.get('lab.rseries', '');
+    if (series) params.set('series', series);
+    if ($('r-campaign').value) params.set('campaign_id', $('r-campaign').value);
+    if ($('r-input').value) params.set('input_source', $('r-input').value);
+    let agg;
+    try { agg = await api(`/api/beacon/results?${params}`); } catch (err) { console.warn(err); return; }
+    const cols = agg.columns.length ? agg.columns : ['amplitude_pct'];
+    const fill = (sel, value, withNone) => {
+      sel.innerHTML = (withNone ? '<option value="">none</option>' : '') + cols.map((c) => `<option ${c === value ? 'selected' : ''}>${esc(c)}</option>`).join('');
+      if (!cols.includes(value) && !withNone) sel.innerHTML += `<option selected>${esc(value)}</option>`;
+    };
+    fill($('r-x'), x, false);
+    fill($('r-series'), series, true);
+    drawResults(agg);
+    renderAggTable(agg);
+    loadTrialsTable();
+  }
+
+  const PALETTE = ['#38bdf8', '#f59e0b', '#10b981', '#ef4444', '#a78bfa', '#f472b6', '#facc15', '#22d3ee'];
+  function drawResults(agg) {
+    const metric = $('r-metric').value;
+    const bySeries = {};
+    agg.points.forEach((p) => { (bySeries[p.series ?? 'all'] ||= []).push(p); });
+    const numericX = agg.points.every((p) => typeof p.x === 'number');
+    const labels = numericX ? undefined : [...new Set(agg.points.map((p) => String(p.x)))];
+    const datasets = Object.entries(bySeries).map(([s, pts], i) => ({
+      label: agg.series ? `${agg.series}=${s}` : metric,
+      data: pts.filter((p) => p[metric] !== null && p[metric] !== undefined).map((p) => ({ x: numericX ? p.x : String(p.x), y: p[metric], n: p.n, sd: p[`${metric}_std`] })),
+      borderColor: PALETTE[i % PALETTE.length], backgroundColor: PALETTE[i % PALETTE.length],
+      pointRadius: 4, borderWidth: 2, tension: 0,
+    }));
+    const isRate = /success|rate|detect/.test(metric);
+    const cfg = {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        animation: false, responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#cbd5e1' } },
+          tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.raw.y, 3)} (n=${ctx.raw.n}${ctx.raw.sd ? `, sd ${fmt(ctx.raw.sd, 3)}` : ''})` } },
+        },
+        scales: {
+          x: { type: numericX ? 'linear' : 'category', title: { display: true, text: agg.x, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+          y: { min: isRate ? 0 : undefined, max: isRate ? 1 : undefined, title: { display: true, text: metric, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+        },
+      },
+    };
+    if (resultsChart) resultsChart.destroy();
+    resultsChart = new Chart($('r-chart').getContext('2d'), cfg);
+  }
+
+  function renderAggTable(agg) {
+    const keys = ['n', 'known_success', 'lock_success', 'live_success', 'informed_success', 'lock_detect',
+      'informed_residual_pct', 'known_unit_error_rate', 'known_min_ratio', 'lock_min_ratio', 'snr_db', 'signal_lux', 'lux_mean', 'lux_per_pct', 'noise_lux', 'latency_s', 'realized_amplitude_pct', 'content_interference'];
+    $('r-agg').innerHTML = `<thead><tr>${agg.series ? `<th>${esc(agg.series)}</th>` : ''}<th>${esc(agg.x)}</th>${keys.map((k) => `<th>${k.replace(/_/g, ' ')}</th>`).join('')}</tr></thead><tbody>${
+      agg.points.map((p) => `<tr>${agg.series ? `<td>${esc(p.series)}</td>` : ''}<td>${esc(p.x)}</td>${keys.map((k) => `<td>${fmt(p[k], 3)}</td>`).join('')}</tr>`).join('')
+      || `<tr><td colspan="${keys.length + 2}" class="muted">No completed trial yet</td></tr>`}</tbody>`;
+  }
+
+  async function loadTrialsTable() {
+    let rows = [];
+    try { rows = (await api('/api/beacon/trials')).trials; } catch { /* empty */ }
+    const camp = $('r-campaign').value;
+    if (camp) rows = rows.filter((r) => r.campaign_id === camp);
+    $('r-trials').innerHTML = `<thead><tr><th>time</th><th>status</th><th>input</th><th>video</th><th>amp %</th><th>exp</th>
+      <th>known</th><th>LOCK</th><th>live</th><th title="content-compensated (informed) decoding">informed</th><th>margin</th><th>lux/%</th><th>noise</th><th>latency</th><th></th></tr></thead><tbody>${
+      rows.slice(0, 300).map((r) => `<tr>
+        <td>${r.created ? new Date(r.created * 1000).toLocaleString() : '--'}</td><td>${esc(r.status)}</td><td>${esc(r.input_source)}</td>
+        <td><code title="${esc(r.video_id)}">${esc((r.video_id || '').slice(0, 22))}</code></td><td>${fmt(r.amplitude_pct, 2)}</td><td>${fmt(r.expected_id)}</td>
+        <td>${fmt(r.known_id)} ${tick(r.known_correct)}</td><td>${fmt(r.lock_id)} ${tick(r.lock_correct)}</td><td>${fmt(r.live_id)} ${tick(r.live_correct)}</td><td title="${esc(r.informed_model || '')} · residual ${fmt(r.informed_residual_pct, 2)} %">${fmt(r.informed_id)} ${tick(r.informed_correct)}</td>
+        <td>${fmt(r.known_min_ratio, 2)}</td><td>${fmt(r.lux_per_pct, 3)}</td><td>${fmt(r.noise_lux, 3)}</td><td>${fmt(r.latency_s, 3)}</td>
+        <td class="actions"><button type="button" data-detail="${esc(r.trial_id)}">ⓘ</button><a href="/api/beacon/trials/${encodeURIComponent(r.trial_id)}/samples.csv">CSV</a>
+          <button type="button" data-rean="${esc(r.trial_id)}" title="Re-run offline analysis">↻</button><button type="button" class="btn-danger" data-delt="${esc(r.trial_id)}">🗑</button></td></tr>`).join('')
+      || '<tr><td colspan="15" class="muted">No trial yet</td></tr>'}</tbody>`;
+    const t = $('r-trials');
+    t.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', async () => {
+      const rec = await api(`/api/beacon/trials/${encodeURIComponent(b.dataset.detail)}`);
+      $('a-out').textContent = JSON.stringify({ outcome: rec.analysis && rec.analysis.outcome, calibration: rec.analysis && rec.analysis.calibration, analysis: rec.analysis, live: rec.live, conditions: rec.conditions }, null, 1);
+      $('a-out').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }));
+    t.querySelectorAll('[data-rean]').forEach((b) => b.addEventListener('click', async () => {
+      await api(`/api/beacon/trials/${encodeURIComponent(b.dataset.rean)}/reanalyze`, { method: 'POST' });
+      loadResults();
+    }));
+    t.querySelectorAll('[data-delt]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Delete this trial and its samples?')) return;
+      await api(`/api/beacon/trials/${encodeURIComponent(b.dataset.delt)}`, { method: 'DELETE' });
+      loadResults();
+    }));
+  }
+
+  async function analyzeFile() {
+    const file = $('a-file').files[0];
+    if (!file) return alert('Choose a CSV file');
+    const csv = await file.text();
+    const target = $('a-video').value;
+    const body = { csv, beacon_id: parseInt($('a-id').value, 10), start: $('a-start').value };
+    if (target === '__legacy__') body.config = { ...PRESETS.fsk_legacy, amplitude_pct: 0.5 };
+    else if (target === '__build__') body.config = getParams();
+    else body.video_id = target;
+    try {
+      const res = await api('/api/beacon/analyze', { method: 'POST', body });
+      $('a-out').textContent = JSON.stringify({ outcome: res.outcome, calibration: res.calibration, informed: res.informed, known_start: res.known_start, lock: res.lock }, null, 1);
+    } catch (err) {
+      $('a-out').textContent = `Error: ${err.message}`;
+    }
+  }
+
+  // --------------------------------------------------------- live monitor
+  function renderMonitor(info) {
+    const st = info && info.state;
+    if (!st || !st.active || info.id !== 'beacon') {
+      $('mon-state').textContent = info && info.id !== 'none' ? `${info.id.toUpperCase()} (not a beacon)` : 'IDLE';
+      $('mon-state').className = 'mon-state';
+      return;
+    }
+    const stateEl = $('mon-state');
+    stateEl.textContent = st.state;
+    stateEl.className = `mon-state s-${st.state.toLowerCase()}`;
+    let sub = `${st.scheme.toUpperCase()} · ${st.summary.n_units} units · frame ${st.summary.frame_s}s`;
+    if (st.state === 'LOCKING' && st.lock_score) sub = `Searching LOCK · ${fmt(st.lock_score.amp, 2)} lux · SNR ${fmt(st.lock_score.snr, 1)} · ratio ${fmt(st.lock_score.ratio, 1)}`;
+    if (st.state === 'DECODING') sub = `Unit ${st.unit_index + 1}/${st.n_units} · frame #${st.frame_index + 1}`;
+    if (st.rejected_locks) sub += ` · ${st.rejected_locks} rejected lock(s)`;
+    $('mon-sub').textContent = sub;
+    $('mon-progress').style.width = `${Math.max(0, Math.min(1, st.progress || 0)) * 100}%`;
+
+    // live bars
+    const live = st.live;
+    const expectedUnit = st.expected_units ? st.expected_units[st.unit_index] : null;
+    if (live && live.scores) {
+      if (st.scheme === 'fsk') {
+        const max = Math.max(...live.scores, 1e-6);
+        $('mon-bars').innerHTML = live.scores.map((s, i) => `<div class="bar-row ${i === expectedUnit ? 'expected' : ''}">
+          <span>${st.freqs[i]} Hz</span><div class="bar"><div style="width:${(s / max) * 100}%"></div></div><span>${fmt(s, 2)}</span></div>`).join('')
+          + `<div class="muted small">noise floor ${fmt(live.noise, 3)} lux · ${live.n} pts · ${fmt(live.elapsed, 0)}/${fmt(live.length, 0)} s</div>`;
+      } else {
+        const c = live.scores[0];
+        $('mon-bars').innerHTML = `<div class="bar-row ${expectedUnit !== null && (c > 0) === (expectedUnit === 1) ? 'expected' : ''}"><span>coef</span>
+          <div class="bar signed"><div style="width:${Math.min(50, Math.abs(c / (live.noise || 1)) * 5)}%;${c < 0 ? 'right:50%' : 'left:50%'}"></div></div><span>${fmt(c, 3)}</span></div>
+          <div class="muted small">SNR ${fmt(Math.abs(c) / (live.noise || 1), 1)} · expected bit ${expectedUnit ?? '?'}</div>`;
+      }
+    } else if (st.state !== 'DECODING') {
+      $('mon-bars').innerHTML = '<div class="muted small">—</div>';
+    }
+
+    // decoded units
+    const units = st.units || [];
+    $('mon-units').innerHTML = Array.from({ length: st.n_units }, (_, k) => {
+      const u = units[k];
+      if (!u) return `<span class="chip pending">${k === st.unit_index && st.state === 'DECODING' ? '…' : '·'}</span>`;
+      const cls = u.correct === true ? 'good' : u.correct === false ? 'bad' : '';
+      return `<span class="chip ${cls}" title="ratio ${fmt(u.ratio, 2)} · snr ${fmt(u.snr, 1)}">${u.value}<small>${fmt(u.ratio, 1)}</small></span>`;
+    }).join('');
+    const best = st.combined || st.last_frame;
+    if (best) {
+      $('mon-result').innerHTML = `ID <b>${best.beacon_id}</b> ${tick(best.correct)} · checksum ${tick(best.checksum_ok)} · margin ${fmt(best.min_ratio, 2)}${st.combined ? ` · combined over ${st.combined.n_frames} frames` : ''}`;
+    } else {
+      $('mon-result').textContent = st.expected_id !== null ? `Expected ID ${st.expected_id}` : 'ID: --';
+    }
+    const cal = st.calibration || {};
+    $('mon-luxpct').textContent = fmt(cal.lux_per_pct, 3);
+    $('mon-noise').textContent = fmt(cal.gap_noise_lux, 3);
+    $('mon-locksnr').textContent = fmt(cal.lock_snr, 1);
+  }
+
+  let lastMonitor = 0;
+  function onSse(ev) {
+    const msg = ev.detail;
+    if (!msg || !msg.type) return;
+    if (msg.type === 'decoder_state') {
+      const now = performance.now();
+      if (now - lastMonitor > 150) { lastMonitor = now; renderMonitor(msg.data); }
+    } else if (msg.type === 'point' && msg.data) {
+      promptLux = typeof msg.data.lux === 'number' ? msg.data.lux : promptLux;
+    } else if (msg.type === 'beacon_trial') {
+      if (msg.data && msg.data.status && msg.data.status !== 'armed' && msg.data.status !== 'running') loadResults();
+    }
+  }
+
+  // ------------------------------------------------------------------ init
+  function bind() {
+    $('b-random-id').addEventListener('click', () => {
+      const bits = getParams().id_bits || 8;
+      $('b-id').value = Math.floor(Math.random() * (2 ** bits));
+      onFormChange();
+    });
+    $('b-id').addEventListener('change', onFormChange);
+    $('b-preset').addEventListener('change', (e) => { applyPreset(e.target.value); e.target.value = ''; });
+    $('b-render').addEventListener('click', () => render(false));
+    $('b-render-force').addEventListener('click', () => render(true));
+
+    $('p-variant').addEventListener('change', (e) => setPlayerVariant(e.target.value));
+    $('p-ab').addEventListener('click', toggleAB);
+    $('p-play').addEventListener('click', playInline);
+    $('p-fs').addEventListener('click', async () => {
+      if (!currentVideo) return alert('Load a video first');
+      stopRequested = false;
+      openFs();
+      await loadFsVideo(currentVideo, $('p-variant').value === 'reference' && currentVideo.reference_url ? 'reference' : 'beacon');
+      fs.video.play().catch(() => {});
+    });
+    $('t-run').addEventListener('click', runSingleTrial);
+    $('t-stop').addEventListener('click', () => { stopRequested = true; });
+
+    $('k-add-sweep').addEventListener('click', () => { addSweepRow('amplitude_pct', ''); saveSweeps(); });
+    $('k-add-csweep').addEventListener('click', () => { addCondSweepRow('distance_cm', ''); saveCondSweeps(); });
+    renderCondSweepRows();
+    $('k-n').addEventListener('change', updateGridInfo);
+    $('k-ids').addEventListener('change', (e) => { $('k-idlist-wrap').style.display = e.target.value === 'list' ? '' : 'none'; });
+    $('k-create').addEventListener('click', createCampaign);
+    $('k-run').addEventListener('click', runCampaign);
+    $('k-stop').addEventListener('click', () => { stopRequested = true; });
+
+    ['r-x', 'r-series', 'r-campaign', 'r-input'].forEach((id) => $(id).addEventListener('change', () => {
+      store.set('lab.rx', $('r-x').value);
+      store.set('lab.rseries', $('r-series').value);
+      loadResults();
+    }));
+    $('r-metric').addEventListener('change', loadResults);
+    $('r-refresh').addEventListener('click', loadResults);
+    $('r-export').addEventListener('click', () => {
+      const c = $('r-campaign').value;
+      window.location.href = `/api/beacon/results.csv${c ? `?campaign_id=${encodeURIComponent(c)}` : ''}`;
+    });
+    $('a-run').addEventListener('click', analyzeFile);
+
+    fs.el = $('lab-fs');
+    fs.video = $('lab-fs-video');
+    $('lab-fs-close').addEventListener('click', () => { stopRequested = true; closeFs(); });
+    fs.el.addEventListener('mousemove', () => showHud());
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && fs.el.classList.contains('active')) { stopRequested = true; closeFs(); }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && fs.el.classList.contains('active') && (campaignRunning || activeTrial)) {
+        stopRequested = true;
+        closeFs();
+      }
+    });
+    bindReporting($('p-video'));
+    bindReporting(fs.video);
+    $('p-video-ref').dataset.report = 'off';
+    window.addEventListener('als-sse', onSse);
+  }
+
+  // Shared with the image transmitter (beacon preview uses the Build parameters)
+  // Update some Build parameters from elsewhere (e.g. the transmitter amplitude)
+  function setParams(values) {
+    Object.entries(values).forEach(([k, v]) => {
+      const el = document.getElementById(`bp-${k}`);
+      if (!el) return;
+      if (el.dataset.type === 'bool') el.checked = !!v;
+      else el.value = v;
+    });
+    onFormChange();
+  }
+
+  window.BeaconLab = { getParams, getBeaconId, setParams };
+
+  window.addEventListener('load', async () => {
+    bind();
+    try {
+      await loadSchema();
+    } catch (err) {
+      $('b-summary').textContent = `Beacon Lab unavailable: ${err.message}`;
+      return;
+    }
+    setupTabs();
+    pollJobs();
+    loadVideos();
+    loadCampaigns();
+    try {
+      const st = await api('/api/receivers/status');
+      renderMonitor(st.decoder);
+    } catch { /* ignore */ }
+  });
+})();

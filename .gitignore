@@ -17,3 +17,6 @@ Thumbs.db
 
 als_streamer/build/
 .pytest_cache/
+
+# Beacon Lab: rendered videos are large and reproducible from their sidecar
+experiments/videos/generated/

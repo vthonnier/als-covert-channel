@@ -17,6 +17,7 @@ dependencies = [
     "pydantic>=2.0.0",
     "numpy>=1.26.0",
     "matplotlib>=3.8.0",
+    "imageio-ffmpeg>=0.5.1",
 ]
 
 [project.optional-dependencies]
@@ -31,9 +32,10 @@ als-web = "web_app.app:main"
 als-stream = "als_streamer.als_sdk_streamer:main"
 als-sysfs = "als_streamer.als_sysfs_streamer:main"
 als-gen = "generators.cli:main"
+als-beacon = "beacon.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["als_streamer", "web_app", "generators", "receivers"]
+packages = ["als_streamer", "web_app", "generators", "receivers", "beacon"]
 
 [tool.ruff]
 line-length = 88

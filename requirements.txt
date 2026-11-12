@@ -4,6 +4,7 @@ uvicorn[standard]>=0.28.0
 pydantic>=2.0.0
 numpy>=1.26.0
 matplotlib>=3.8.0
+imageio-ffmpeg>=0.5.1  # bundled ffmpeg for beacon video rendering
 
 # Development dependencies
 ruff>=0.3.0

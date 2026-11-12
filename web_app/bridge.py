@@ -8,8 +8,9 @@ import random
 import subprocess
 import sys
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager, suppress
+from typing import Any
 
 from receivers.pipeline import ReceiverPipeline
 
@@ -73,6 +74,12 @@ class ALSStreamBridge:
         # Signal processing pipeline (preprocessing & decoding)
         self.pipeline = ReceiverPipeline()
 
+        # Extension points (used by the Beacon Lab service)
+        # hooks called as hook(host_ts, dev_ts, lux, processed_sample)
+        self.sample_hooks: list[Callable[[float, int, float, Any], None]] = []
+        # returns simulated screen lux for the mock source (None = ambient only)
+        self.mock_screen_provider: Callable[[float], float | None] | None = None
+
     @asynccontextmanager
     async def subscribe(self) -> AsyncGenerator[asyncio.Queue, None]:
         """Asynchronous context manager for SSE client subscriptions."""
@@ -128,6 +135,15 @@ class ALSStreamBridge:
         self.history.append(sample)
 
         self.broadcast({"type": "point", "data": sample})
+
+        for hook in list(self.sample_hooks):
+            try:
+                hook(proc.ts, proc.dev_ts, proc.raw_lux, proc)
+            except Exception as exc:  # a faulty hook must never stop acquisition
+                print(f"[!] sample hook failed: {exc}")
+
+        if self.pipeline.decoder.id != "none":
+            self.broadcast({"type": "decoder_state", "data": self.pipeline.decoder.get_info()})
 
     def clear(self) -> None:
         """Reset history buffer, pipeline states, and session statistics."""
@@ -200,6 +216,13 @@ class ALSStreamBridge:
                 "decoder": self.pipeline.decoder.id,
             }
         )
+        return info
+
+    def arm_decoder(self, decoder_id: str, params: dict | None = None) -> dict:
+        """Switch decoder WITHOUT reprocessing history (fresh state for a trial)."""
+        self.pipeline.set_decoder(decoder_id, **(params or {}))
+        info = self.pipeline.decoder.get_info()
+        self.broadcast({"type": "decoder_state", "data": info})
         return info
 
     def get_pipeline_status(self) -> dict:
@@ -414,9 +437,14 @@ class ALSStreamBridge:
 
         while self.running and self.source == "mock":
             t = time.time()
-            drift = 25.0 * math.sin(t * 0.15) + 10.0 * math.cos(t * 0.6)
-            noise = random.gauss(0, 1.5)
-            lux = max(0.0, base_lux + drift + noise)
+            screen = self.mock_screen_provider(t) if self.mock_screen_provider else None
+            if screen is not None:
+                # phone lying on a playing screen: the screen dominates the light
+                lux = screen
+            else:
+                drift = 25.0 * math.sin(t * 0.15) + 10.0 * math.cos(t * 0.6)
+                noise = random.gauss(0, 1.5)
+                lux = max(0.0, base_lux + drift + noise)
             self.record_sample(t, lux, int(t * 1000))
             await asyncio.sleep(0.18 + random.uniform(0.01, 0.03))  # ~5 Hz non-blocking
 

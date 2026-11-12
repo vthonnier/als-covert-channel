@@ -480,6 +480,8 @@
     eventSource.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data);
+        // Relay every message to other modules (e.g. Beacon Lab)
+        window.dispatchEvent(new CustomEvent('als-sse', { detail: msg }));
 
         if (msg.type === "init") {
           if (msg.sensor_name) {

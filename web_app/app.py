@@ -27,16 +27,32 @@ from pydantic import BaseModel
 
 from generators.registry import get_registry
 from receivers.registry import get_decoder_registry, get_preprocessor_registry
+from web_app.beacon_routes import create_beacon_router
+from web_app.beacon_service import BeaconLab
 from web_app.bridge import ALSStreamBridge
 from web_app.config import (
     DEFAULT_HOST,
     DEFAULT_PORT,
     FALLBACK_PORTS,
+    GENERATED_VIDEOS_DIR,
     STATIC_DIR,
+    VIDEOS_DIR,
 )
+
+# uvicorn server instance (set by main) so long-lived streams can see Ctrl+C
+_server: uvicorn.Server | None = None
+
+
+def server_exiting() -> bool:
+    """True once uvicorn received Ctrl+C / SIGTERM."""
+    return _server is not None and _server.should_exit
+
 
 # Global bridge instance (configured at startup or via CLI)
 bridge = ALSStreamBridge(default_source="device")
+
+# Beacon Lab (video beacons, trials, campaigns, results)
+beacon_lab = BeaconLab(bridge)
 
 
 @asynccontextmanager
@@ -82,6 +98,9 @@ async def disable_static_cache(request: Request, call_next):
 # Mount static asset folders
 app.mount("/css", StaticFiles(directory=STATIC_DIR / "css"), name="css")
 app.mount("/js", StaticFiles(directory=STATIC_DIR / "js"), name="js")
+GENERATED_VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/media/videos", StaticFiles(directory=VIDEOS_DIR), name="videos")
+app.include_router(create_beacon_router(beacon_lab))
 
 
 # --- Static & Favicon Routes ---
@@ -155,18 +174,24 @@ async def stream_lux(request: Request):
 
         # Subscription lifecycle managed via async context handler
         async with bridge.subscribe() as subscriber_q:
-            while True:
-                # Terminate generator if client disconnected
+            idle_s = 0.0
+            # Stop when the client disconnects or the server is shutting down
+            # (otherwise uvicorn waits for this stream forever on Ctrl+C)
+            while not server_exiting():
                 if await request.is_disconnected():
                     break
 
                 try:
-                    # Non-blocking async queue read with timeout
-                    item = await asyncio.wait_for(subscriber_q.get(), timeout=5.0)
+                    # Short timeout so a shutdown is noticed within ~1 s
+                    item = await asyncio.wait_for(subscriber_q.get(), timeout=1.0)
+                    idle_s = 0.0
                     yield f"data: {json.dumps(item)}\n\n"
                 except TimeoutError:
-                    # Heartbeat keepalive ping to prevent connection drops
-                    yield ": keepalive\n\n"
+                    idle_s += 1.0
+                    if idle_s >= 5.0:
+                        # Heartbeat keepalive ping to prevent connection drops
+                        idle_s = 0.0
+                        yield ": keepalive\n\n"
 
     return StreamingResponse(
         event_generator(),
@@ -321,11 +346,13 @@ async def render_frames_endpoint(generator_id: str, req: RenderFramesRequest):
             status_code=404, detail=f"Generator '{generator_id}' not found"
         )
 
+    # 'code' and 'fps' are explicit arguments: never let params override them
+    params = {k: v for k, v in req.params.items() if k not in ("code", "fps")}
     try:
         result = gen.generate_frames(
             code=req.code,
             fps=req.fps,
-            **req.params,
+            **params,
         )
         return result.to_dict()
     except Exception as exc:
@@ -451,7 +478,17 @@ def main():
     if args.open:
         webbrowser.open(url)
 
-    uvicorn.run(app, host=args.host, port=port, log_level="info")
+    global _server
+    config = uvicorn.Config(
+        app,
+        host=args.host,
+        port=port,
+        log_level="info",
+        # safety net: force-close remaining connections 2 s after Ctrl+C
+        timeout_graceful_shutdown=2,
+    )
+    _server = uvicorn.Server(config)
+    _server.run()
 
 
 if __name__ == "__main__":

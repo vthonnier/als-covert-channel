@@ -8,6 +8,14 @@ PROJECT_ROOT = BASE_DIR.parent
 ALS_STREAMER_DIR = PROJECT_ROOT / "als_streamer"
 STATIC_DIR = BASE_DIR / "static"
 
+# Beacon Lab storage
+EXPERIMENTS_DIR = PROJECT_ROOT / "experiments"
+VIDEOS_DIR = EXPERIMENTS_DIR / "videos"  # source videos (drop your own here)
+GENERATED_VIDEOS_DIR = VIDEOS_DIR / "generated"  # rendered beacon videos
+RESULTS_DIR = EXPERIMENTS_DIR / "results"
+TRIALS_DIR = RESULTS_DIR / "trials"
+CAMPAIGNS_DIR = RESULTS_DIR / "campaigns"
+
 # Server defaults
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8080

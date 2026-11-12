@@ -19,7 +19,15 @@ IS593_IoT_Security/
 │   ├── binary_ook.py          # Binary On-Off Keying (High/Low luminance pulses)
 │   ├── multilevel_pam.py      # 4-Level Pulse Amplitude Modulation (grayscale)
 │   ├── rgbw_stealth.py        # RGBW Multi-Channel Color Shift Keying
+│   ├── beacon_video.py        # Luminance beacon video watermark (FSK / PN-BPSK)
 │   └── README.md              # Documentation on writing new custom generators
+│
+├── beacon/                    # Luminance beacon protocol, rendering & demodulation (see beacon/README.md)
+│   ├── protocol.py            # Frame layout (LOCK preamble, payload, checksum) and gain waveform
+│   ├── embed.py               # Linear-light gain modulation + dithering via ffmpeg (imageio-ffmpeg)
+│   ├── dsp.py / demod.py      # Least-squares tone / PN fits, LOCK search, unit decisions
+│   ├── analysis.py            # Full analysis of a capture (known start + autonomous LOCK)
+│   └── cli.py                 # `als-beacon` CLI (info / embed / decode)
 │
 ├── receivers/                 # Receiver Signal Processing Pipeline (Preprocessors & Decoders)
 │   ├── base.py                # BasePreprocessor, BaseDecoder, RawSample, ProcessedSample
@@ -29,8 +37,9 @@ IS593_IoT_Security/
 │   │   ├── standard_scaler.py # Rolling z-score normalization: z = (x - μ) / σ
 │   │   ├── minmax_scaler.py   # Rolling min-max scaling to [0.0, 1.0]
 │   │   └── passthrough.py     # Unmodified raw signal with statistical tracking
-│   ├── decoders/              # Future demodulation & symbol decoding
-│   │   └── null_decoder.py    # Baseline pass-through decoder
+│   ├── decoders/              # Demodulation & symbol decoding
+│   │   ├── null_decoder.py    # Baseline pass-through decoder
+│   │   └── beacon_decoder.py  # Live beacon decoder: LOCKING -> CALIBRATING -> DECODING
 │   └── README.md              # Documentation on writing preprocessors and decoders
 │
 ├── als_streamer/              # Hardware acquisition tools
@@ -46,6 +55,8 @@ IS593_IoT_Security/
 └── web_app/                   # Real-Time FastAPI Web Dashboard & Optical Transmitter
     ├── app.py                 # FastAPI app, REST endpoints, and CLI launcher
     ├── bridge.py              # Async ALS ingestion bridge & statistical engine
+    ├── beacon_service.py      # Beacon Lab: render queue, trials, campaigns, results
+    ├── beacon_routes.py       # /api/beacon/* REST endpoints
     ├── config.py              # Server defaults and paths
     └── static/                # Frontend dashboard assets
         ├── index.html         # Live monitoring dashboard & optical screen
@@ -56,6 +67,14 @@ IS593_IoT_Security/
             ├── app.js         # SSE client & statistical calculations
             └── transmitter.js # Optical transmitter client & fullscreen controller
 ```
+
+---
+
+## Documentation
+
+- [docs/MODULATION_AND_DECODING.md](docs/MODULATION_AND_DECODING.md) — every modulation scheme and decoder: principles, parameters, diagrams, limits.
+- [beacon/README.md](beacon/README.md) — luminance beacon package and Beacon Lab workflow.
+- [receivers/README.md](receivers/README.md), [generators/README.md](generators/README.md) — writing new decoders / generators.
 
 ---
 
@@ -160,6 +179,7 @@ pip install -e .
 
 ## Features & Capabilities
 
+- **Beacon Lab**: render luminance-beacon videos (gray or real footage), A/B compare, run fullscreen trials and parameter-sweep campaigns, monitor the live decoder, and plot aggregated results (success rate, error rate, margins vs any parameter). Trials are saved in `experiments/results/`. See [beacon/README.md](beacon/README.md).
 - **Optical Code Transmitter**: Selectable image/video code generators for covert channel experiments with dynamic auto-discovery.
 - **Receiver Processing Pipeline**: Modular preprocessor & decoder pipeline (`receivers/`) supporting live z-score normalization ($z = \frac{x - \mu}{\sigma}$), min-max scaling, and real-time visualization toggles.
 - **Dual Display Modes**: Embedded live preview directly alongside sensor metrics, or instant Full Page / Fullscreen mode to project maximum luminance onto the sensor.

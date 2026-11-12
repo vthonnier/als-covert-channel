@@ -20,7 +20,8 @@ receivers/
 │   └── passthrough.py        # Raw signal passthrough with statistical monitoring
 │
 └── decoders/                 # 🔓 Symbol & Code Decoders (Optical Demodulation)
-    └── null_decoder.py       # Placeholder / Null decoder for baseline monitoring
+    ├── null_decoder.py       # Placeholder / Null decoder for baseline monitoring
+    └── beacon_decoder.py     # Luminance beacon decoder (LOCKING -> CALIBRATING -> DECODING)
 ```
 
 ---
@@ -58,3 +59,16 @@ class MyDecoder(BaseDecoder):
 2. Inherit from `BasePreprocessor`.
 3. Implement `id`, `name`, `description`, `reset()`, and `process_sample(sample: RawSample) -> ProcessedSample`.
 4. Your preprocessor is **automatically discovered** and available in the web dashboard and API.
+
+---
+
+## Beacon Decoder
+
+`beacon_decoder.py` decodes the luminance beacons of `beacon/` in real time.
+It always reads `raw_lux` (whatever preprocessor is displayed), detects the
+LOCK preamble with a sliding least-squares fit, validates it in the flat gap
+(calibration: lux per %, noise), then decides each payload unit and the ID.
+Its `get_state()` (state, live per-frequency scores, decided units,
+calibration, combined result over repeated frames) is streamed to the web app
+as `decoder_state` SSE messages. The Beacon Lab arms it automatically with
+the configuration of the video being played.
