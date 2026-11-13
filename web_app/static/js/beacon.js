@@ -539,8 +539,8 @@
   const EXPERIMENTS = [
     { id: 'E0', name: 'E0 sanity check', desc: '1 trial at 2 cm. Must decode before anything else.',
       sweep: {}, csweep: { distance_cm: [2] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 1 },
-    { id: 'E1', name: 'E1 distance', desc: '2 → 75 cm, amplitude 1 % and 3 %. Far points = TVs / monitors (lab-equivalent distance).',
-      sweep: { amplitude_pct: [1, 3] }, csweep: { distance_cm: [2, 5, 10, 20, 35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 2 },
+    { id: 'E1', name: 'E1 distance × amplitude', desc: '2 → 75 cm × amplitude 1, 3, 5, 10 % (1 trial each; SNR is continuous). Far points = TVs / monitors (lab-equivalent distance). LOCK stays capped at 5 %.',
+      sweep: { amplitude_pct: [1, 3, 5, 10] }, csweep: { distance_cm: [2, 5, 10, 20, 35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 1 },
     { id: 'E2', name: 'E2 angle', desc: '0 → 75° tilt at 5 cm, flashlight off.',
       sweep: {}, csweep: { angle_deg: [0, 15, 30, 45, 60, 75] }, fixed: { distance_cm: 5, flashlight_level: 0 }, n: 2 },
     { id: 'E3', name: 'E3 ambient light', desc: 'iPhone flashlight off → level 5, at 5 cm, 0°.',

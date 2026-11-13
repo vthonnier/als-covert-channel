@@ -29,14 +29,16 @@ All of them are **ready-made buttons** in **Beacon Lab → 3 · Campaigns** (gra
 | Button | Question | Swept | Fixed | Trials | Playback |
 |---|---|---|---|---|---|
 | **E0** | Does it work at all today? | distance 2 cm | 0°, flashlight off | 1 | ≈ 2 min |
-| **E1** | How far can the attacker's sensor be? | `distance_cm = 2,5,10,20,35,55,75` × `amplitude_pct = 1,3` | 0°, flashlight off | 2 / point | ≈ **56 min** |
+| **E1** | How far can the attacker's sensor be, and what does amplitude buy? | `distance_cm = 2,5,10,20,35,55,75` × `amplitude_pct = 1,3,5,10` | 0°, flashlight off | 1 / point | ≈ **59 min** |
 | **E2** | Does the sensor need to face the screen? | `angle_deg = 0,15,30,45,60,75` | 5 cm, flashlight off | 2 / point | ≈ **24 min** |
 | **E3** | Does ambient light kill the channel? | `flashlight_level = 0..5` | 5 cm, 0° | 2 / point | ≈ **24 min** |
 | E4 *(optional)* | Does 2 Hz lose margin? | tone set `0.5–1.4 Hz` vs `1.1–2.0 Hz` | 5 cm, 0° | 2 / point | ≈ 8 min |
 
+**Amplitudes.** 1–3 % is the stealthy range; 5–10 % is clearly visible flicker and serves as the upper bound (the best range an attacker could get if stealth did not matter). The LOCK preamble is 3 × the amplitude but capped at 5 %: at 5 % and 10 % the LOCK is no stronger than the data. In a mock run, far away, the **autonomous LOCK fails before the data does** (10 % still decodes with known start at 75 cm). Expect the same on the device, and plot known start vs. LOCK to show that synchronization is the range bottleneck.
+
 **Distance ↔ real screens.** The light a screen sends to the sensor depends on its apparent size: roughly E ∝ R² / (R² + d²), with R the radius of a disk of the same area as the picture. Same d / R means the same fraction of the light. A real scenario at distance D with radius R_real is therefore reproduced on the laptop at **d_lab = D × R_laptop / R_real**. With a 14" laptop (R ≈ 13 cm): a 27" monitor at 70 cm ≈ **36 cm**, a 65" TV at 2.5 m ≈ **54 cm**, a 55" TV at 2.5 m ≈ **64 cm**. That is why E1 goes to 75 cm. The prompt prints these equivalents for each distance, from the *Screen diagonal* field. Assumptions: same luminance, disk approximation, ideal (cosine) sensor.
 
-Core set E1–E3 ≈ 1.5 h of playback. The operator stays next to the setup but only acts at the prompts. For **angle**, tilt around the ALS (keep the sensor on the tape cross) and measure the angle between the phone's face and the screen. Write it down if a tilt makes the phone touch the screen.
+Core set E1–E3 ≈ 1 h 50 of playback (E1 alone ≈ 1 h). The operator stays next to the setup but only acts at the prompts. For **angle**, tilt around the ALS (keep the sensor on the tape cross) and measure the angle between the phone's face and the screen. Write it down if a tilt makes the phone touch the screen.
 
 Why these metrics: ID success is binary and needs many trials to get a smooth curve. **SNR (dB)** = received beacon amplitude (lux) / noise floor (lux) is continuous, so 2 trials per point already give a clear trend. The decoder margin follows SNR. Show both: SNR is the physics, success rate is the attack outcome.
 
