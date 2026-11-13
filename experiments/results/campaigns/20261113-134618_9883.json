@@ -1,0 +1,284 @@
+{
+ "campaign_id": "20261113-134618_9883",
+ "name": "E2 horizontal angle \u00b7 13/11 13:46",
+ "created": 1794545178.1545036,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 1,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 20,
+  "margin_s": 1,
+  "lock_s": 6,
+  "gap_s": 2,
+  "lead_s": 3,
+  "tail_s": 2,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.5,0.8,1.1,1.4",
+  "source": "__gray__",
+  "gray_level": 160,
+  "beacon_id": 228
+ },
+ "sweep": {
+  "amplitude_pct": [
+   3
+  ]
+ },
+ "condition_sweep": {
+  "angle_deg": [
+   0,
+   15,
+   30,
+   45,
+   60,
+   75,
+   -45
+  ]
+ },
+ "fixed_conditions": {
+  "distance_cm": 30,
+  "flashlight_level": 0,
+  "room_light": "off",
+  "angle_axis": "horizontal"
+ },
+ "description": "Phone turned 0 \u2192 75\u00b0 sideways (vertical axis through the sensor), at 30 cm, amplitude 3 %, then \u221245\u00b0 as a symmetry check.",
+ "trials_per_point": 2,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 3,
+    "angle_deg": 0
+   },
+   "conditions": {
+    "angle_deg": 0
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 1,
+   "setup": 1,
+   "values": {
+    "amplitude_pct": 3,
+    "angle_deg": 15
+   },
+   "conditions": {
+    "angle_deg": 15
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 2,
+   "setup": 2,
+   "values": {
+    "amplitude_pct": 3,
+    "angle_deg": 30
+   },
+   "conditions": {
+    "angle_deg": 30
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 3,
+   "setup": 3,
+   "values": {
+    "amplitude_pct": 3,
+    "angle_deg": 45
+   },
+   "conditions": {
+    "angle_deg": 45
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 4,
+   "setup": 4,
+   "values": {
+    "amplitude_pct": 3,
+    "angle_deg": 60
+   },
+   "conditions": {
+    "angle_deg": 60
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 5,
+   "setup": 5,
+   "values": {
+    "amplitude_pct": 3,
+    "angle_deg": 75
+   },
+   "conditions": {
+    "angle_deg": 75
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 6,
+   "setup": 6,
+   "values": {
+    "amplitude_pct": 3,
+    "angle_deg": -45
+   },
+   "conditions": {
+    "angle_deg": -45
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  }
+ ]
+}
