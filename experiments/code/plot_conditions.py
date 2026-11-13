@@ -97,7 +97,7 @@ def plot_sweep(rows: list[dict], x: str, series: str | None, title: str, out: Pa
     if not groups:
         raise SystemExit(f"No completed trial with a value for '{x}'")
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.4))
-    for i, (s, by_x) in enumerate(sorted(groups.items(), key=lambda kv: str(kv[0]))):
+    for i, (s, by_x) in enumerate(sorted(groups.items(), key=lambda kv: (0, kv[0], "") if isinstance(kv[0], (int, float)) else (1, 0, str(kv[0])))):
         xs = sorted(by_x)
         color = COLORS[i % len(COLORS)]
         lab = f"{series} = {s}" if series else None
