@@ -20,3 +20,6 @@ als_streamer/build/
 
 # Beacon Lab: rendered videos are large and reproducible from their sidecar
 experiments/videos/generated/
+
+# Local zip backups of experiment results
+experiments/backups/

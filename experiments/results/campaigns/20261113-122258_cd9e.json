@@ -1,0 +1,74 @@
+{
+ "campaign_id": "20261113-122258_cd9e",
+ "name": "E0 sanity check \u00b7 13/11/2026",
+ "created": 1794540178.4853199,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 1,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 20,
+  "margin_s": 1,
+  "lock_s": 6,
+  "gap_s": 2,
+  "lead_s": 3,
+  "tail_s": 2,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.5,0.8,1.1,1.4",
+  "source": "__gray__",
+  "gray_level": 160,
+  "beacon_id": 228
+ },
+ "sweep": {},
+ "condition_sweep": {
+  "distance_cm": [
+   2
+  ]
+ },
+ "trials_per_point": 1,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "distance_cm": 2
+   },
+   "conditions": {
+    "distance_cm": 2
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 1,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a1_gray_d18a1892",
+   "duration_s": 113.0
+  }
+ ]
+}
