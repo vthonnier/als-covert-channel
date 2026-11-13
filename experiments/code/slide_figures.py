@@ -245,7 +245,52 @@ def fig_lamp():
     save(fig, "lamp_flicker")
 
 
+def fig_scaling():
+    """Share of a screen's light reaching the sensor vs distance, for three screen sizes.
+
+    On-axis irradiance from a Lambertian disk of radius R at distance d is
+    E = pi * L * R^2 / (R^2 + d^2): the same d / R gives the same share of the
+    light, so lab distances on the laptop map to real screens.
+    """
+    screens = [('14" laptop (lab)', r_eq(14) / 100, "#94A3B8"),
+               ('65" TV', r_eq(65) / 100, "#2E7DD7"),
+               ("6 × 3 m ad screen", math.sqrt(18 / math.pi), NAVY)]
+    d = np.logspace(-1.3, math.log10(60), 600)
+    fig, ax = plt.subplots(figsize=(6.6, 4.3))
+    lab_r = screens[0][1]
+    levels = [(0.75, "3 % beacon decoded (lab: 75 cm)", NAVY), (0.20, "1 % beacon decoded (lab: 20 cm)", MUTED)]
+    for name, R, color in screens:
+        ax.plot(d, 100 * R**2 / (R**2 + d**2), color=color, lw=2.6, label=name)
+    for d_lab, text, color in levels:
+        y = 100 * lab_r**2 / (lab_r**2 + d_lab**2)
+        ax.axhline(y, color=color, ls="--", lw=1.2)
+        ax.text(0.052, y * 1.12, f"{text}: {y:.0f} % of the light", color=color, fontsize=11.5,
+                bbox=dict(facecolor="white", edgecolor="none", pad=1.0), zorder=4)
+        for _, R, c in screens:
+            ax.plot([d_lab * R / lab_r], [y], "o", color=c, ms=8, zorder=5,
+                    mfc=c if color == NAVY else "white", mew=2)
+    for _, R, c in screens:
+        D = 0.75 * R / lab_r
+        ax.annotate(f"{D:.2g} m" if D < 10 else f"{D:.0f} m", (D, 100 * lab_r**2 / (lab_r**2 + 0.75**2)),
+                    xytext=(-8, -20), textcoords="offset points", ha="right", color=c, fontsize=13,
+                    fontweight="bold")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(0.05, 60)
+    ax.set_ylim(0.8, 130)
+    ax.set_xticks([0.1, 0.3, 1, 3, 10, 30])
+    ax.set_xticklabels(["0.1", "0.3", "1", "3", "10", "30"])
+    ax.set_yticks([1, 3, 10, 30, 100])
+    ax.set_yticklabels(["1 %", "3 %", "10 %", "30 %", "100 %"])
+    ax.set_xlabel("distance from the screen (m)")
+    ax.set_ylabel("light reaching the sensor")
+    ax.grid(color=GRID, which="major")
+    ax.legend(loc="upper right", fontsize=11.5, frameon=False, handlelength=1.4)
+    save(fig, "light_scaling")
+
+
 if __name__ == "__main__":
+    fig_scaling()
     fig_trace()
     fig_e1()
     fig_e2_e3()
