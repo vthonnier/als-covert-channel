@@ -11,14 +11,14 @@ The deck is graded on 20 points: problem statement 2, progress 5, roadblocks 5, 
 These come first. Without them the graphs are not comparable from one point to the next.
 
 1. **Freeze the display.** Laptop plugged in. Turn off auto-brightness, Night Light / True Tone and adaptive contrast (Intel/AMD "display power saving"). Set brightness to 100 % and disable screen sleep. Every one of these silently changes the lux level mid-campaign.
-2. **Freeze the room.** Use the same lamp, blinds closed, nobody walking between the lamp and the setup. Note the ambient level (phone face-down vs. face-up lux) in the *Ambient* field.
+2. **Freeze the room.** **Ceiling LED lamp OFF**, blinds closed (no daylight: it drifts over 2 h), nobody walking near the setup. Measured on 2026-11-13: the dorm ceiling lamp adds ~120 lux with a PWM flicker that the 5.56 Hz ALS aliases to **~1.43 Hz (≈9 lux) and ~0.49 Hz (≈3.7 lux)**, right on the 1.4 and 0.5 Hz FSK tones and ~6× a 1 % beacon. With the lamp off the stream is clean (no tone above 0.4 lux). The prompts of every experiment remind you to keep it off (E5 is the exception).
 3. **Build the jig.** You need a ruler or tape, a printed protractor, and a book stack or phone stand. Mark the screen spot that the ALS faces (tape cross) and always re-center on it. Find where the ALS is on the phone (usually next to the front camera).
 4. **Check the real sensor** with `als-web` and the phone connected:
    - sample rate ≈ 5.6 Hz on the dashboard;
    - lux on the gray video at 1–2 cm is not saturated (no flat clipping);
    - lux at 30 cm is still above a few lux (otherwise drop the far points).
 5. **Sanity trial.** Beacon Lab → Build → *FSK default*, amplitude 1 %, render. Then go to Player & Trials, set distance 2 cm and run one trial. It must decode (known start **and** LOCK). If it doesn't at 1 %, use 2 % as the base amplitude for the day.
-6. **Flashlight rig (for E3).** Fix the iPhone with its flashlight pointing at the ALS phone from a fixed spot (e.g. 30 cm away, 45°, out of the screen's way). Levels 1–5 are the Control Center steps; level 0 = off. Don't move it between levels.
+6. **Flashlight rig (for E3, phone at 30 cm).** Fix the iPhone on the side, in front of the phone (e.g. ~20 cm in front and ~20 cm to the side), flashlight aimed at the ALS at ~45°, outside the screen's light path. See `docs/figures/setup_E3_ambient.png`. Levels 1–4 are the Control Center steps; level 0 = off. Don't move it between levels.
 
 > Mock trials are tagged `input_source = mock`. The plot script ignores them by default (`--input device`). Delete any mock tests from the Results tab before the real runs anyway.
 
@@ -30,15 +30,20 @@ All of them are **ready-made buttons** in **Beacon Lab → 3 · Campaigns** (gra
 |---|---|---|---|---|---|
 | **E0** | Does it work at all today? | distance 2 cm | 0°, flashlight off | 1 | ≈ 2 min |
 | **E1** | How far can the attacker's sensor be, and what does amplitude buy? | `distance_cm = 2,5,10,20,35,55,75` × `amplitude_pct = 1,3,5,10` | 0°, flashlight off | 1 / point | ≈ **59 min** |
-| **E2** | Does the sensor need to face the screen? | `angle_deg = 0,15,30,45,60,75` | 5 cm, flashlight off | 2 / point | ≈ **24 min** |
-| **E3** | Does ambient light kill the channel? | `flashlight_level = 0..5` | 5 cm, 0° | 2 / point | ≈ **24 min** |
+| **E2** | Does the sensor need to face the screen? (horizontal angle) | `angle_deg = 0,15,30,45,60,75` then `−45` (symmetry check) | **30 cm, amplitude 3 %** (1 % is only ~5 dB at 30 cm), flashlight off | 2 / point | ≈ **28 min** |
+| **E3** | Does ambient light kill the channel? | `flashlight_level = 0..4` | **30 cm, 3 %**, 0° (level 0 = E2 at 0°) | 2 / point | ≈ **20 min** |
 | E4 *(optional)* | Does 2 Hz lose margin? | tone set `0.5–1.4 Hz` vs `1.1–2.0 Hz` | 5 cm, 0° | 2 / point | ≈ 8 min |
+| **E5** | Does a real LED lamp break the channel, and does PN resist better than FSK? | `room_light = off,on` × `scheme = fsk,pn` × `amplitude_pct = 1,3,5` | 5 cm, 0° | 1 / point | ≈ **22 min** |
+
+**E5 prediction (mock sensor reproducing the measured lamp, start time known):** lamp off, everything decodes. Lamp on: at 1 % both fail. At 3 %, FSK fails (decodes 252: the 1.4 Hz slots are polluted) while **PN decodes 228**. At 5 % both decode, PN with twice the margin. With the lamp on the **autonomous LOCK is never found**: the gap that should be flat is not. Takeaway to confirm on the device: narrowband ambient flicker is a real-world threat to FSK, spread spectrum (PN) helps, and the LOCK needs a redesign.
 
 **Amplitudes.** 1–3 % is the stealthy range; 5–10 % is clearly visible flicker and serves as the upper bound (the best range an attacker could get if stealth did not matter). The LOCK preamble is 3 × the amplitude but capped at 5 %: at 5 % and 10 % the LOCK is no stronger than the data. In a mock run, far away, the **autonomous LOCK fails before the data does** (10 % still decodes with known start at 75 cm). Expect the same on the device, and plot known start vs. LOCK to show that synchronization is the range bottleneck.
 
 **Distance ↔ real screens.** The light a screen sends to the sensor depends on its apparent size: roughly E ∝ R² / (R² + d²), with R the radius of a disk of the same area as the picture. Same d / R means the same fraction of the light. A real scenario at distance D with radius R_real is therefore reproduced on the laptop at **d_lab = D × R_laptop / R_real**. With a 14" laptop (R ≈ 13 cm): a 27" monitor at 70 cm ≈ **36 cm**, a 65" TV at 2.5 m ≈ **54 cm**, a 55" TV at 2.5 m ≈ **64 cm**. That is why E1 goes to 75 cm. The prompt prints these equivalents for each distance, from the *Screen diagonal* field. Assumptions: same luminance, disk approximation, ideal (cosine) sensor.
 
-Core set E1–E3 ≈ 1 h 50 of playback (E1 alone ≈ 1 h). The operator stays next to the setup but only acts at the prompts. For **angle**, tilt around the ALS (keep the sensor on the tape cross) and measure the angle between the phone's face and the screen. Write it down if a tilt makes the phone touch the screen.
+Core set E1–E3 ≈ 1 h 45 of playback (E1 alone ≈ 1 h). The operator stays next to the setup but only acts at the prompts.
+
+For **angle**, the rotation is **horizontal**: the phone stays upright and turns sideways around a vertical axis through the ALS, above a printed protractor taped on the table. This is the realistic case (viewer or smart glasses off to the side of a TV) and it is much easier to set accurately than a tilt in the air. One side is enough if the sensor is symmetric; the last setup (−45°, other side) checks it.
 
 Why these metrics: ID success is binary and needs many trials to get a smooth curve. **SNR (dB)** = received beacon amplitude (lux) / noise floor (lux) is continuous, so 2 trials per point already give a clear trend. The decoder margin follows SNR. Show both: SNR is the physics, success rate is the attack outcome.
 
@@ -46,6 +51,12 @@ What to expect (hypotheses to state on the slide, then confirm or refute):
 - **Distance:** signal drops roughly like the screen's solid angle. The noise floor stays ~0.5 lux (integer-lux quantization), so there is a cliff distance where SNR crosses ~0 dB. A 3 % amplitude moves the cliff farther (+9.5 dB).
 - **Angle:** roughly cos(θ) on the signal, so a small loss up to ~45° and a fast drop after. Off-axis room light may add noise.
 - **Flashlight:** the beacon amplitude in lux does *not* depend on ambient light (it's additive), but noise grows with the total lux. The ALS may also switch range or saturate. The interesting result is whether SNR drops or stays flat. The *Mean light level* metric shows how much light each step adds.
+
+**Setup diagrams** (PNG + SVG for the slides, regenerate with `uv run python experiments/code/draw_setups.py`):
+
+| Common bench | E1 distance | E2 angle | E3 ambient light |
+|---|---|---|---|
+| ![bench](figures/setup_bench.png) | ![E1](figures/setup_E1_distance.png) | ![E2](figures/setup_E2_angle.png) | ![E3](figures/setup_E3_ambient.png) |
 
 ## Part 3: Running it in the web app
 
@@ -104,6 +115,7 @@ The last one is the raw lux trace of one trial, with the LOCK, gap, data and che
 - **Real video content.** The scene's own brightness changes are often louder than the beacon at its frequencies ("content interference" > 1). Additive `eq brightness` made it worse. Fixed partly with linear-light *multiplicative* gain and content-informed decoding (still in progress).
 - **Video compression.** x264 smooths low-amplitude per-pixel changes (only 15–40 % survived). Block dithering and tuned deadzones keep ~100 %.
 - **Synchronization.** Early tests cut the CSV by hand, which an attacker can't do. Added the LOCK preamble so the receiver finds the frame on its own.
+- **Ambient LED flicker.** The dorm ceiling LED lamp's PWM flicker is aliased by the 5.56 Hz sensor into ~1.43 and ~0.49 Hz tones of ~9 and ~4 lux, on top of our FSK tones and larger than the beacon. Normalization cannot remove it (it is in-band). → E5 measures it; mitigations: PN/BPSK spreading, choosing tones away from measured interference, a LOCK robust to it.
 - **Experimental noise.** Display auto-brightness, browser playback stalls (the app now re-anchors the timing) and ambient light changes all needed controlled conditions.
 - *(after tomorrow)* Physical limits measured: distance cliff, angle, ambient light.
 

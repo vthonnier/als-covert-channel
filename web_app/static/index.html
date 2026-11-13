@@ -386,8 +386,8 @@
             <div class="lab-subtitle">Trial conditions (saved with the results)</div>
             <div class="lab-row wrap">
               <label>Distance (cm) <input type="number" id="c-distance" value="3" step="0.5"></label>
-              <label>Angle (°) <input type="number" id="c-angle" value="0" step="5" title="Tilt of the phone vs. the screen normal"></label>
-              <label>Flashlight level <input type="number" id="c-flash" value="0" min="0" max="5" step="1" title="0 = off, 1..5 = iPhone flashlight brightness steps (ambient light interference)"></label>
+              <label>Angle (°) <input type="number" id="c-angle" value="0" step="5" title="Horizontal angle: phone turned sideways vs. the screen normal"></label>
+              <label>Flashlight level <input type="number" id="c-flash" value="0" min="0" max="4" step="1" title="0 = off, 1..4 = iPhone flashlight brightness steps (ambient light interference)"></label>
               <label>Screen brightness (%) <input type="number" id="c-brightness" value="100"></label>
               <label>Screen diagonal (in) <input type="number" id="c-screen-in" value="14" step="0.1" title="Diagonal of the area showing the video (16:9). Used to translate lab distances into real screens."></label>
               <label>Display <input type="text" id="c-display" placeholder="e.g. laptop IPS"></label>
@@ -433,7 +433,7 @@
             <div id="k-csweeps"></div>
             <div class="lab-row">
               <button type="button" id="k-add-csweep" class="btn-secondary">＋ Add physical condition</button>
-              <span class="muted">e.g. distance_cm = 1,3,5,10,20 · angle_deg = 0,15,30,45,60 · flashlight_level = 0,1,2,3,4,5. Other conditions come from the Trial conditions form.</span>
+              <span class="muted">e.g. distance_cm = 1,3,5,10,20 · angle_deg = 0,15,30,45,60 · flashlight_level = 0,1,2,3,4. Other conditions come from the Trial conditions form.</span>
             </div>
             <div class="lab-row">
               <label>Settle before play (s) <input type="number" id="k-settle" value="3" min="0" step="0.5"></label>
@@ -628,7 +628,7 @@
   <script src="/js/chart_manager.js?v=6"></script>
   <script src="/js/app.js?v=6"></script>
   <script src="/js/transmitter.js?v=16"></script>
-  <script src="/js/beacon.js?v=8"></script>
+  <script src="/js/beacon.js?v=14"></script>
 </body>
 </html>
 

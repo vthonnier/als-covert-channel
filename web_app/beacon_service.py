@@ -59,8 +59,8 @@ VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm", ".avi"}
 MOCK_SCREEN_LUX_PER_LUMA = 550.0  # gray 0xA0 (luma ~0.35) -> ~195 lux
 MOCK_SENSOR_LAG_S = 0.15
 # Physical conditions understood by the mock sensor (and swept by campaigns)
-CONDITION_KEYS = ("distance_cm", "angle_deg", "flashlight_level", "screen_brightness_pct",
-                  "ambient_lux")
+CONDITION_KEYS = ("distance_cm", "angle_deg", "flashlight_level", "room_light",
+                  "screen_brightness_pct", "ambient_lux")
 MAX_CONDITION_SWEEPS = 2
 LUX_QUANT_NOISE = 1.0 / math.sqrt(12.0)  # std of a 1-lux rounding step
 
@@ -84,6 +84,13 @@ def mock_condition_model(conditions: dict[str, Any] | None) -> tuple[float, floa
     gain = (1.0 / (1.0 + (d / 8.0) ** 2)) * math.cos(angle) * f("screen_brightness_pct", 100.0) / 100.0
     ambient = 60.0 * max(0.0, f("flashlight_level", 0.0)) + max(0.0, f("ambient_lux", 0.0))
     return gain, ambient, 0.01 * ambient
+
+
+def mock_room_lamp(ts: float) -> float:
+    """Dorm ceiling LED lamp as measured on 2026-11-13 (TMD49xx ALS, 5.56 Hz):
+    ~120 lux whose PWM flicker aliases to ~1.43 Hz (9 lux) and ~0.49 Hz (3.7 lux)."""
+    return (120.0 + 9.0 * math.sin(2 * math.pi * 1.43 * ts)
+            + 3.7 * math.sin(2 * math.pi * 0.49 * ts + 1.0))
 
 
 def _json_safe(obj: Any) -> Any:
@@ -529,10 +536,12 @@ class BeaconLab:
             idx = 0
         if idx >= trace["luma"].size:
             idx = trace["luma"].size - 1
-        gain, ambient, extra = mock_condition_model(
-            (self.active_trial or {}).get("conditions"))
+        cond = (self.active_trial or {}).get("conditions")
+        gain, ambient, extra = mock_condition_model(cond)
         lux = (5.0 + ambient + MOCK_SCREEN_LUX_PER_LUMA * gain * trace["luma"][idx]
                + random.gauss(0.0, 0.4 + extra))
+        if (cond or {}).get("room_light") == "on":
+            lux += mock_room_lamp(ts)
         return float(max(0.0, round(lux)))  # the ALS reports integer lux
 
     # ================================================================= trials

@@ -488,7 +488,7 @@
   }
 
   // Physical conditions: not rendered, the operator changes the setup between blocks
-  const CONDITION_KEYS = ['distance_cm', 'angle_deg', 'flashlight_level', 'screen_brightness_pct', 'ambient_lux'];
+  const CONDITION_KEYS = ['distance_cm', 'angle_deg', 'flashlight_level', 'room_light', 'screen_brightness_pct', 'ambient_lux'];
 
   function renderCondSweepRows() {
     $('k-csweeps').innerHTML = '';
@@ -538,15 +538,17 @@
   const EXP_BASE = { ...PRESETS.fsk_default, source: '__gray__', gray_level: 160, beacon_id: 228 };
   const EXPERIMENTS = [
     { id: 'E0', name: 'E0 sanity check', desc: '1 trial at 2 cm. Must decode before anything else.',
-      sweep: {}, csweep: { distance_cm: [2] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 1 },
+      sweep: {}, csweep: { distance_cm: [2] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 1 },
     { id: 'E1', name: 'E1 distance × amplitude', desc: '2 → 75 cm × amplitude 1, 3, 5, 10 % (1 trial each; SNR is continuous). Far points = TVs / monitors (lab-equivalent distance). LOCK stays capped at 5 %.',
-      sweep: { amplitude_pct: [1, 3, 5, 10] }, csweep: { distance_cm: [2, 5, 10, 20, 35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 1 },
-    { id: 'E2', name: 'E2 angle', desc: '0 → 75° tilt at 5 cm, flashlight off.',
-      sweep: {}, csweep: { angle_deg: [0, 15, 30, 45, 60, 75] }, fixed: { distance_cm: 5, flashlight_level: 0 }, n: 2 },
-    { id: 'E3', name: 'E3 ambient light', desc: 'iPhone flashlight off → level 5, at 5 cm, 0°.',
-      sweep: {}, csweep: { flashlight_level: [0, 1, 2, 3, 4, 5] }, fixed: { distance_cm: 5, angle_deg: 0 }, n: 2 },
+      sweep: { amplitude_pct: [1, 3, 5, 10] }, csweep: { distance_cm: [2, 5, 10, 20, 35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 1 },
+    { id: 'E2', name: 'E2 horizontal angle', desc: 'Phone turned 0 → 75° sideways (vertical axis through the sensor), at 30 cm, amplitude 3 %, then −45° as a symmetry check.',
+      sweep: { amplitude_pct: [3] }, csweep: { angle_deg: [0, 15, 30, 45, 60, 75, -45] }, fixed: { distance_cm: 30, flashlight_level: 0, room_light: 'off', angle_axis: 'horizontal' }, n: 2 },
+    { id: 'E3', name: 'E3 ambient light', desc: 'iPhone flashlight off → level 4, at 30 cm, 0°, amplitude 3 % (level 0 = E2 at 0°).',
+      sweep: { amplitude_pct: [3] }, csweep: { flashlight_level: [0, 1, 2, 3, 4] }, fixed: { distance_cm: 30, angle_deg: 0, room_light: 'off' }, n: 2 },
     { id: 'E4', name: 'E4 tone frequencies (optional)', desc: '0.5–1.4 Hz vs 1.1–2.0 Hz tone set, at 5 cm: does 2 Hz lose margin?',
-      sweep: { freqs: ['0.5,0.8,1.1,1.4', '1.1,1.4,1.7,2.0'] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 2 },
+      sweep: { freqs: ['0.5,0.8,1.1,1.4', '1.1,1.4,1.7,2.0'] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
+    { id: 'E5', name: 'E5 ceiling LED lamp: FSK vs PN', desc: 'Lamp off / on (its PWM flicker aliases to ~1.43 + 0.49 Hz, on the FSK tones) × FSK vs PN/BPSK × 1, 3, 5 %, at 5 cm.',
+      sweep: { scheme: ['fsk', 'pn'], amplitude_pct: [1, 3, 5] }, csweep: { room_light: ['off', 'on'] }, fixed: { distance_cm: 5, angle_deg: 0, flashlight_level: 0 }, n: 1 },
   ];
   const TRIAL_OVERHEAD_S = 8; // settle + tail + save
 
@@ -564,10 +566,21 @@
 
   async function createExperiment(id) {
     const e = EXPERIMENTS.find((x) => x.id === id);
+    // an unfinished campaign of this experiment exists: resume it instead of starting over
+    let existing = [];
+    try { existing = (await api('/api/beacon/campaigns')).campaigns; } catch { /* none */ }
+    const open = existing.filter((c) => c.name.startsWith(`${e.name} · `) && c.trials_done < c.trials_total)
+      .sort((a, b) => b.trials_done - a.trials_done)[0];
+    if (open && confirm(`"${open.name}" is unfinished (${open.trials_done}/${open.trials_total} trials).\n\nOK = resume it (then ▶ Run campaign)\nCancel = create a new campaign from zero`)) {
+      selectedCampaign = open.campaign_id;
+      await loadCampaigns();
+      $('k-status').textContent = `${open.name} selected: ▶ Run campaign resumes at the first unfinished point`;
+      return;
+    }
     if (!confirm(`Create "${e.name}" (≈ ${expMinutes(e)} min of playback)?\n\nBefore running: display auto-brightness off, brightness ${$('c-brightness').value} %, Display / Phone / Ambient / Screen diagonal filled in the Player & Trials tab.`)) return;
     try {
       const camp = await api('/api/beacon/campaigns', { method: 'POST', body: {
-        name: `${e.name} · ${new Date().toLocaleDateString()}`, description: e.desc,
+        name: `${e.name} · ${new Date().toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`, description: e.desc,
         base_params: EXP_BASE, sweep: e.sweep, trials_per_point: e.n, conditions: conditions(),
         condition_sweep: e.csweep, fixed_conditions: e.fixed,
       } });
@@ -603,12 +616,15 @@
       return `Distance <b>${esc(v)} cm</b>: from the light sensor (next to the front camera) to the screen surface, sensor on the tape cross.${eq ? `<br><span class="equiv">${esc(eq)}</span>` : ''}`;
     }
     if (key === 'angle_deg') {
-      return Number(v) === 0 ? 'Angle <b>0°</b>: phone parallel to the screen, facing it.'
-        : `Angle <b>${esc(v)}°</b>: tilt the phone ${esc(v)}° away from parallel, pivoting around the sensor (it stays on the tape cross).`;
+      return Number(v) === 0 ? 'Angle <b>0°</b>: phone upright, parallel to the screen, facing it.'
+        : `Angle <b>${esc(v)}°</b>: turn the upright phone ${esc(Math.abs(Number(v)))}° sideways${Number(v) < 0 ? ' <b>to the OTHER side</b> (symmetry check)' : ''} (protractor on the table), pivoting around the sensor so it stays in front of the tape cross.`;
     }
     if (key === 'flashlight_level') {
       return Number(v) === 0 ? 'iPhone flashlight <b>OFF</b>.'
-        : `iPhone flashlight <b>ON, level ${esc(v)}/5</b> (Control Center). Do not move the iPhone.`;
+        : `iPhone flashlight <b>ON, level ${esc(v)}/4</b> (Control Center), aimed at the light sensor from the front-side (~45°), out of the screen's light path. Do not move the iPhone.`;
+    }
+    if (key === 'room_light') {
+      return v === 'on' ? 'Ceiling lamp <b>ON</b>.' : 'Ceiling lamp <b>OFF</b> (its LED flicker lands on the beacon tones).';
     }
     if (key === 'screen_brightness_pct') return `Screen brightness <b>${esc(v)} %</b>.`;
     return `${esc(key)} = <b>${esc(v)}</b>`;
@@ -623,7 +639,7 @@
     const diagIn = Number(values.screen_diag_in) || parseFloat($('c-screen-in').value) || 0;
     $('lab-fs-prompt-title').textContent = info.title || 'Change the setup';
     $('lab-fs-prompt-body').innerHTML = [...changed].filter((k) => k in values).map((k) => `${esc(k)} = ${esc(values[k])}`).join(' · ') || 'Check the setup';
-    const keys = ['distance_cm', 'angle_deg', 'flashlight_level'].filter((k) => k in values);
+    const keys = ['distance_cm', 'angle_deg', 'flashlight_level', 'room_light'].filter((k) => k in values);
     $('lab-fs-prompt-steps').innerHTML = keys.map((k) => `<li class="${changed.has(k) ? 'changed' : ''}">${setupLine(k, values[k], diagIn)}</li>`).join('')
       + '<li>Keep your hands and body out of the screen light, then wait until the lux below is stable.</li>';
     promptHist.length = 0;
