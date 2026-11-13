@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ambient Light Sensor (ALS) Live Monitor</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/css/style.css?v=12">
+  <link rel="stylesheet" href="/css/style.css?v=13">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -389,6 +389,7 @@
               <label>Angle (°) <input type="number" id="c-angle" value="0" step="5" title="Tilt of the phone vs. the screen normal"></label>
               <label>Flashlight level <input type="number" id="c-flash" value="0" min="0" max="5" step="1" title="0 = off, 1..5 = iPhone flashlight brightness steps (ambient light interference)"></label>
               <label>Screen brightness (%) <input type="number" id="c-brightness" value="100"></label>
+              <label>Screen diagonal (in) <input type="number" id="c-screen-in" value="14" step="0.1" title="Diagonal of the area showing the video (16:9). Used to translate lab distances into real screens."></label>
               <label>Display <input type="text" id="c-display" placeholder="e.g. laptop IPS"></label>
               <label>Phone <input type="text" id="c-phone" placeholder="e.g. Galaxy S21"></label>
               <label>Ambient <input type="text" id="c-ambient" placeholder="dark room / office"></label>
@@ -407,6 +408,8 @@
       <div class="lab-pane" data-lab-pane="campaigns">
         <div class="lab-grid">
           <div>
+            <div class="lab-subtitle">Ready-made experiments (gray video, FSK default, ID 228) — click, wait for the renders, then ▶ Run</div>
+            <div class="exp-presets" id="k-presets"></div>
             <div class="lab-subtitle">New campaign — base parameters = the Build tab</div>
             <div class="lab-row wrap">
               <label class="grow">Name <input type="text" id="k-name" placeholder="e.g. amplitude sweep gray vs bbb"></label>
@@ -513,9 +516,10 @@
         <button type="button" id="lab-fs-close" class="hud-btn hud-btn-close">✕ Exit (Esc)</button>
       </div>
       <div class="lab-fs-prompt" id="lab-fs-prompt">
-        <div class="lab-fs-prompt-title">Change the setup</div>
+        <div class="lab-fs-prompt-title" id="lab-fs-prompt-title">Change the setup</div>
         <div class="lab-fs-prompt-body" id="lab-fs-prompt-body">--</div>
-        <div class="lab-fs-prompt-lux">Live sensor: <span id="lab-fs-prompt-lux">--</span> lux</div>
+        <ul class="lab-fs-prompt-steps" id="lab-fs-prompt-steps"></ul>
+        <div class="lab-fs-prompt-lux">Live sensor: <span id="lab-fs-prompt-lux">--</span> lux <span id="lab-fs-prompt-stable"></span></div>
         <button type="button" id="lab-fs-prompt-go" class="btn-success">Continue (Space / Enter)</button>
       </div>
     </div>
@@ -624,7 +628,7 @@
   <script src="/js/chart_manager.js?v=6"></script>
   <script src="/js/app.js?v=6"></script>
   <script src="/js/transmitter.js?v=16"></script>
-  <script src="/js/beacon.js?v=6"></script>
+  <script src="/js/beacon.js?v=7"></script>
 </body>
 </html>
 

@@ -860,7 +860,9 @@ class BeaconLab:
                         sweep: dict[str, list[Any]], trials_per_point: int = 3,
                         beacon_ids: list[int] | None = None, random_ids: bool = False,
                         conditions: dict[str, Any] | None = None,
-                        condition_sweep: dict[str, list[Any]] | None = None) -> dict[str, Any]:
+                        condition_sweep: dict[str, list[Any]] | None = None,
+                        fixed_conditions: dict[str, Any] | None = None,
+                        description: str = "") -> dict[str, Any]:
         """Parameter grid x physical-condition grid x N trials per point.
 
         Condition combinations are the *outer* loop: all parameter points of one
@@ -906,6 +908,9 @@ class BeaconLab:
         campaign = {
             "campaign_id": campaign_id, "name": name or campaign_id, "created": time.time(),
             "base_params": base_params, "sweep": sweep, "condition_sweep": csweep,
+            # physical conditions held constant for the whole campaign (e.g. 5 cm for
+            # an angle sweep): applied to every trial, shown in the setup prompt
+            "fixed_conditions": dict(fixed_conditions or {}), "description": description,
             "trials_per_point": int(trials_per_point),
             "conditions": conditions or {}, "points": points,
         }

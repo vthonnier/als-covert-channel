@@ -369,6 +369,7 @@
       distance_cm: parseFloat($('c-distance').value),
       angle_deg: parseFloat($('c-angle').value),
       flashlight_level: parseFloat($('c-flash').value),
+      screen_diag_in: parseFloat($('c-screen-in').value),
       screen_brightness_pct: parseFloat($('c-brightness').value),
       display: $('c-display').value,
       phone: $('c-phone').value,
@@ -532,11 +533,100 @@
     $('k-grid-info').textContent = `${n} point(s) × ${setups} setup(s) × ${per} trial(s) = ${total} trials (${n} video renders)`;
   }
 
+  // ------------------------------------------------- ready-made experiments
+  // Gray background, FSK default at 1 %, fixed ID: only the physical setup changes.
+  const EXP_BASE = { ...PRESETS.fsk_default, source: '__gray__', gray_level: 160, beacon_id: 228 };
+  const EXPERIMENTS = [
+    { id: 'E0', name: 'E0 sanity check', desc: '1 trial at 2 cm. Must decode before anything else.',
+      sweep: {}, csweep: { distance_cm: [2] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 1 },
+    { id: 'E1', name: 'E1 distance', desc: '2 → 75 cm, amplitude 1 % and 3 %. Far points = TVs / monitors (lab-equivalent distance).',
+      sweep: { amplitude_pct: [1, 3] }, csweep: { distance_cm: [2, 5, 10, 20, 35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 2 },
+    { id: 'E2', name: 'E2 angle', desc: '0 → 75° tilt at 5 cm, flashlight off.',
+      sweep: {}, csweep: { angle_deg: [0, 15, 30, 45, 60, 75] }, fixed: { distance_cm: 5, flashlight_level: 0 }, n: 2 },
+    { id: 'E3', name: 'E3 ambient light', desc: 'iPhone flashlight off → level 5, at 5 cm, 0°.',
+      sweep: {}, csweep: { flashlight_level: [0, 1, 2, 3, 4, 5] }, fixed: { distance_cm: 5, angle_deg: 0 }, n: 2 },
+    { id: 'E4', name: 'E4 tone frequencies (optional)', desc: '0.5–1.4 Hz vs 1.1–2.0 Hz tone set, at 5 cm: does 2 Hz lose margin?',
+      sweep: { freqs: ['0.5,0.8,1.1,1.4', '1.1,1.4,1.7,2.0'] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 2 },
+  ];
+  const TRIAL_OVERHEAD_S = 8; // settle + tail + save
+
+  function expMinutes(e) {
+    const n = (o) => Object.values(o).reduce((acc, v) => acc * v.length, 1);
+    const frame = EXP_BASE.lead_s + EXP_BASE.lock_s + EXP_BASE.gap_s + 5 * EXP_BASE.slot_s + EXP_BASE.tail_s;
+    return Math.round((n(e.sweep) * n(e.csweep) * e.n * (frame + TRIAL_OVERHEAD_S)) / 60);
+  }
+
+  function renderExperimentButtons() {
+    $('k-presets').innerHTML = EXPERIMENTS.map((e) => `<button type="button" class="exp-preset" data-exp="${e.id}">
+      <b>${esc(e.name)} · ≈ ${expMinutes(e)} min</b><span>${esc(e.desc)}</span></button>`).join('');
+    $('k-presets').querySelectorAll('[data-exp]').forEach((b) => b.addEventListener('click', () => createExperiment(b.dataset.exp)));
+  }
+
+  async function createExperiment(id) {
+    const e = EXPERIMENTS.find((x) => x.id === id);
+    if (!confirm(`Create "${e.name}" (≈ ${expMinutes(e)} min of playback)?\n\nBefore running: display auto-brightness off, brightness ${$('c-brightness').value} %, Display / Phone / Ambient / Screen diagonal filled in the Player & Trials tab.`)) return;
+    try {
+      const camp = await api('/api/beacon/campaigns', { method: 'POST', body: {
+        name: `${e.name} · ${new Date().toLocaleDateString()}`, description: e.desc,
+        base_params: EXP_BASE, sweep: e.sweep, trials_per_point: e.n, conditions: conditions(),
+        condition_sweep: e.csweep, fixed_conditions: e.fixed,
+      } });
+      selectedCampaign = camp.campaign_id;
+      await loadCampaigns();
+      pollJobs();
+      $('k-status').textContent = `${e.name} created: wait for "ready", then ▶ Run campaign`;
+    } catch (err) {
+      alert(`Campaign error: ${err.message}`);
+    }
+  }
+
+  // Positioning instructions shown in the fullscreen prompt
+  function rEq(diagIn) { // radius of the disk with the same area as a 16:9 screen (cm)
+    const d = diagIn * 2.54;
+    return Math.sqrt(((d * 16) / Math.hypot(16, 9)) * ((d * 9) / Math.hypot(16, 9)) / Math.PI);
+  }
+  const REAL_SCREENS = [['27" monitor', 27], ['55" TV', 55], ['65" TV', 65]];
+  function distanceEquivalent(cm, diagIn) {
+    if (!(cm > 0) || !(diagIn > 0)) return '';
+    const rLab = rEq(diagIn);
+    const keep = (R) => cm * (R / rLab); // same d / R -> same fraction of the screen light
+    const parts = REAL_SCREENS.map(([name, inch]) => {
+      const d = keep(rEq(inch));
+      return `${name} at ${d >= 100 ? `${(d / 100).toFixed(1)} m` : `${Math.round(d)} cm`}`;
+    });
+    const frac = (rLab ** 2) / (rLab ** 2 + cm ** 2);
+    return `≈ same geometry as ${parts.join(' · ')} (model: ${Math.round(frac * 100)} % of the light at contact)`;
+  }
+  function setupLine(key, v, diagIn) {
+    if (key === 'distance_cm') {
+      const eq = distanceEquivalent(Number(v), diagIn);
+      return `Distance <b>${esc(v)} cm</b>: from the light sensor (next to the front camera) to the screen surface, sensor on the tape cross.${eq ? `<br><span class="equiv">${esc(eq)}</span>` : ''}`;
+    }
+    if (key === 'angle_deg') {
+      return Number(v) === 0 ? 'Angle <b>0°</b>: phone parallel to the screen, facing it.'
+        : `Angle <b>${esc(v)}°</b>: tilt the phone ${esc(v)}° away from parallel, pivoting around the sensor (it stays on the tape cross).`;
+    }
+    if (key === 'flashlight_level') {
+      return Number(v) === 0 ? 'iPhone flashlight <b>OFF</b>.'
+        : `iPhone flashlight <b>ON, level ${esc(v)}/5</b> (Control Center). Do not move the iPhone.`;
+    }
+    if (key === 'screen_brightness_pct') return `Screen brightness <b>${esc(v)} %</b>.`;
+    return `${esc(key)} = <b>${esc(v)}</b>`;
+  }
+
   // Fullscreen prompt between physical setups; resolves true to continue, false if stopped
   let promptLux = null;
-  function askSetup(values) {
+  const promptHist = [];
+  function askSetup(values, info = {}) {
     const box = $('lab-fs-prompt');
-    $('lab-fs-prompt-body').innerHTML = Object.entries(values).map(([k, v]) => `${esc(k)} = ${esc(v)}`).join('<br>');
+    const changed = new Set(info.changed || Object.keys(values));
+    const diagIn = Number(values.screen_diag_in) || parseFloat($('c-screen-in').value) || 0;
+    $('lab-fs-prompt-title').textContent = info.title || 'Change the setup';
+    $('lab-fs-prompt-body').innerHTML = [...changed].filter((k) => k in values).map((k) => `${esc(k)} = ${esc(values[k])}`).join(' · ') || 'Check the setup';
+    const keys = ['distance_cm', 'angle_deg', 'flashlight_level'].filter((k) => k in values);
+    $('lab-fs-prompt-steps').innerHTML = keys.map((k) => `<li class="${changed.has(k) ? 'changed' : ''}">${setupLine(k, values[k], diagIn)}</li>`).join('')
+      + '<li>Keep your hands and body out of the screen light, then wait until the lux below is stable.</li>';
+    promptHist.length = 0;
     box.classList.add('visible');
     return new Promise((resolve) => {
       const done = (ok) => {
@@ -554,6 +644,15 @@
       $('lab-fs-prompt-go').addEventListener('click', onGo);
       const poll = setInterval(() => {
         $('lab-fs-prompt-lux').textContent = promptLux === null ? '--' : promptLux.toFixed(1);
+        if (promptLux !== null) promptHist.push(promptLux);
+        if (promptHist.length > 15) promptHist.shift(); // last ~3 s
+        const st = $('lab-fs-prompt-stable');
+        if (promptHist.length >= 10) {
+          const span = Math.max(...promptHist) - Math.min(...promptHist);
+          const stable = span <= Math.max(2, 0.02 * Math.max(...promptHist));
+          st.textContent = stable ? '· stable' : `· moving (±${(span / 2).toFixed(1)})`;
+          st.className = stable ? 'ok' : 'wait';
+        } else { st.textContent = ''; st.className = ''; }
         if (stopRequested) done(false);
       }, 200);
     });
@@ -612,7 +711,8 @@
   async function showCampaign(id) {
     let camp;
     try { camp = await api(`/api/beacon/campaigns/${id}`); } catch { return; }
-    $('k-detail-title').textContent = `Points — ${camp.name} (${camp.trials_done}/${camp.trials_total} trials)`;
+    const fixedTxt = Object.entries(camp.fixed_conditions || {}).map(([k, v]) => `${k}=${v}`).join(', ');
+    $('k-detail-title').textContent = `Points — ${camp.name} (${camp.trials_done}/${camp.trials_total} trials)${fixedTxt ? ` · fixed: ${fixedTxt}` : ''}`;
     const keys = [...Object.keys(camp.sweep), ...Object.keys(camp.condition_sweep || {})];
     $('k-points').innerHTML = `<thead><tr>${keys.map((k) => `<th>${esc(k)}</th>`).join('')}<th>ID</th><th>dur</th><th>render</th><th>trials</th></tr></thead><tbody>${
       camp.points.map((p) => `<tr><td>${keys.map((k) => esc(p.values[k])).join('</td><td>')}</td><td>${p.beacon_id}</td><td>${fmt(p.duration_s, 0)}s</td>
@@ -631,6 +731,11 @@
     $('k-stop').disabled = false;
     openFs();
     let lastSetup = null;
+    let lastValues = null;
+    let camp = null;
+    try { camp = await api(`/api/beacon/campaigns/${selectedCampaign}`); } catch { /* keep going */ }
+    const fixed = (camp && camp.fixed_conditions) || {};
+    const nSetups = camp ? new Set(camp.points.map((pt) => pt.setup ?? 0)).size : 1;
     try {
       while (!stopRequested) {
         const next = await api(`/api/beacon/campaigns/${selectedCampaign}/next`);
@@ -639,13 +744,16 @@
         const p = next.point;
         const label = Object.entries(p.values).map(([k, v]) => `${k}=${v}`).join(' ');
         $('k-status').textContent = `Running point #${p.index} (${label}), trial ${p.trials_done + 1}`;
-        const setup = p.conditions || {};
+        const setup = { ...fixed, ...(p.conditions || {}) };
         if (Object.keys(setup).length && JSON.stringify(setup) !== lastSetup) {
           // show the video's first frame so the phone can be positioned on the real screen
           await loadFsVideo(next.video, 'beacon');
           fs.video.pause();
-          if (!(await askSetup(setup))) break;
+          const changed = lastValues ? Object.keys(setup).filter((k) => setup[k] !== lastValues[k]) : Object.keys(setup);
+          const title = `${camp ? camp.name : 'Campaign'} · setup ${(p.setup ?? 0) + 1}/${nSetups}`;
+          if (!(await askSetup({ ...conditions(), ...setup }, { changed, title }))) break;
           lastSetup = JSON.stringify(setup);
+          lastValues = setup;
         }
         await runOneTrial(next.video, {
           campaign_id: selectedCampaign, point: p.values, point_index: p.index,
@@ -877,6 +985,7 @@
 
     $('k-add-sweep').addEventListener('click', () => { addSweepRow('amplitude_pct', ''); saveSweeps(); });
     $('k-add-csweep').addEventListener('click', () => { addCondSweepRow('distance_cm', ''); saveCondSweeps(); });
+    renderExperimentButtons();
     renderCondSweepRows();
     $('k-n').addEventListener('change', updateGridInfo);
     $('k-ids').addEventListener('change', (e) => { $('k-idlist-wrap').style.display = e.target.value === 'list' ? '' : 'none'; });

@@ -64,6 +64,8 @@ class CampaignRequest(BaseModel):
     random_ids: bool = False
     conditions: dict[str, Any] = Field(default_factory=dict)
     condition_sweep: dict[str, list[Any]] = Field(default_factory=dict)
+    fixed_conditions: dict[str, Any] = Field(default_factory=dict)
+    description: str = ""
 
 
 class AnalyzeRequest(BaseModel):
@@ -221,7 +223,8 @@ def create_beacon_router(lab: BeaconLab) -> APIRouter:
         try:
             return lab.create_campaign(req.name, req.base_params, req.sweep, req.trials_per_point,
                                        req.beacon_ids, req.random_ids, req.conditions,
-                                       req.condition_sweep)
+                                       req.condition_sweep, req.fixed_conditions,
+                                       req.description)
         except Exception as exc:
             raise _bad(exc) from exc
 

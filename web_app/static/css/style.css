@@ -999,6 +999,16 @@ button.link { background: none; border: none; color: var(--accent); padding: 0 4
 .lab-fs-prompt-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 .lab-fs-prompt-body { font-family: var(--font-mono); font-size: 22px; font-weight: 700; text-align: center; }
 .lab-fs-prompt-lux { font-family: var(--font-mono); font-size: 14px; color: #94a3b8; }
+.lab-fs-prompt-steps { margin: 0; padding-left: 18px; max-width: 640px; font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+.lab-fs-prompt-steps li.changed { color: #fde68a; font-weight: 600; }
+.lab-fs-prompt-steps .equiv { color: #94a3b8; font-weight: 400; font-size: 12px; }
+.lab-fs-prompt-stable.ok { color: #4ade80; }
+.lab-fs-prompt-stable.wait { color: #f59e0b; }
+.exp-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.exp-preset { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-primary); color: inherit; cursor: pointer; font: inherit; }
+.exp-preset:hover { border-color: var(--accent); }
+.exp-preset b { font-size: 13px; }
+.exp-preset span { font-size: 12px; color: var(--text-muted); }
 
 /* Live receiver in the Optical Code Transmitter */
 .tx-receiver { margin-top: 14px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }

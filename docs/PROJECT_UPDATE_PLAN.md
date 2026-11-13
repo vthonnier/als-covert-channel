@@ -24,16 +24,17 @@ These come first. Without them the graphs are not comparable from one point to t
 
 ## Part 2: The experiments (priority order)
 
-All of them run from **Beacon Lab → 3 · Campaigns**, using the new **"Physical conditions swept"** rows. The app plays every trial of a setup back to back. Then it pauses fullscreen with *"Change the setup: distance_cm = 10"* and the live lux, and waits for **Space/Enter**.
+All of them are **ready-made buttons** in **Beacon Lab → 3 · Campaigns** (gray video, FSK default, ID 228, so only the physical setup changes). The app plays every trial of a setup back to back, then pauses fullscreen with step-by-step positioning instructions, the live lux and a "stable / moving" indicator, and waits for **Space/Enter**.
 
-Base parameters = the Build tab. Use **FSK default at 1 %** (113 s per trial). If time is short, use *PN / BPSK* (88 s). Keep **one scheme for the whole day**.
-
-| # | Question | Campaign | Fixed | Trials | Playback time |
+| Button | Question | Swept | Fixed | Trials | Playback |
 |---|---|---|---|---|---|
-| **E1** | How far can the attacker's sensor be? | condition `distance_cm = 1,2,5,10,20,30`, parameter sweep `amplitude_pct = 1,3` | 0°, flashlight off | 2 / point | 6×2×2×~2 min ≈ **48 min** (24 min with 1 % only) |
-| **E2** | Does the sensor need to face the screen? | `angle_deg = 0,15,30,45,60,75` | distance = 5 cm (or the last distance where E1 still decodes at 1 %) | 2 / point | ≈ **24 min** |
-| **E3** | Does ambient light kill the channel? | `flashlight_level = 0,1,2,3,4,5` | 5 cm, 0° | 2 / point | ≈ **24 min** |
-| E4 *(if time)* | Real video instead of gray | parameter `source = __gray__, bbb_3min.mp4` × `amplitude_pct = 1,3` | 2 cm, 0° | 2 / point | ≈ 20 min + render |
+| **E0** | Does it work at all today? | distance 2 cm | 0°, flashlight off | 1 | ≈ 2 min |
+| **E1** | How far can the attacker's sensor be? | `distance_cm = 2,5,10,20,35,55,75` × `amplitude_pct = 1,3` | 0°, flashlight off | 2 / point | ≈ **56 min** |
+| **E2** | Does the sensor need to face the screen? | `angle_deg = 0,15,30,45,60,75` | 5 cm, flashlight off | 2 / point | ≈ **24 min** |
+| **E3** | Does ambient light kill the channel? | `flashlight_level = 0..5` | 5 cm, 0° | 2 / point | ≈ **24 min** |
+| E4 *(optional)* | Does 2 Hz lose margin? | tone set `0.5–1.4 Hz` vs `1.1–2.0 Hz` | 5 cm, 0° | 2 / point | ≈ 8 min |
+
+**Distance ↔ real screens.** The light a screen sends to the sensor depends on its apparent size: roughly E ∝ R² / (R² + d²), with R the radius of a disk of the same area as the picture. Same d / R means the same fraction of the light. A real scenario at distance D with radius R_real is therefore reproduced on the laptop at **d_lab = D × R_laptop / R_real**. With a 14" laptop (R ≈ 13 cm): a 27" monitor at 70 cm ≈ **36 cm**, a 65" TV at 2.5 m ≈ **54 cm**, a 55" TV at 2.5 m ≈ **64 cm**. That is why E1 goes to 75 cm. The prompt prints these equivalents for each distance, from the *Screen diagonal* field. Assumptions: same luminance, disk approximation, ideal (cosine) sensor.
 
 Core set E1–E3 ≈ 1.5 h of playback. The operator stays next to the setup but only acts at the prompts. For **angle**, tilt around the ALS (keep the sensor on the tape cross) and measure the angle between the phone's face and the screen. Write it down if a tilt makes the phone touch the screen.
 
@@ -50,10 +51,10 @@ What to expect (hypotheses to state on the slide, then confirm or refute):
 uv run als-web
 ```
 
-1. **Build** tab → preset *FSK default*, amplitude 1 %, ID e.g. 228 → *Render*.
-2. **Player & Trials** tab → fill in *Display*, *Phone*, *Ambient*, *Screen brightness* (these get copied into every trial). Leave distance/angle/flashlight alone: the campaign overrides the swept one.
-3. **Campaigns** tab → name it (e.g. `E1 distance`). Remove the parameter sweep rows, or keep `amplitude_pct = 1,3` for E1. Add the physical condition `distance_cm` with `1,2,5,10,20,30` (they play in that order). Set *Trials / point* to 2 → *Create campaign*. Wait for "ready", then **Run campaign**.
-4. At each prompt: move the phone, check the live lux is stable, press **Space**.
+1. **Player & Trials** tab → fill in *Display*, *Phone*, *Ambient*, *Screen brightness* and *Screen diagonal* (copied into every trial). Distance / angle / flashlight are set by the experiment.
+2. **Campaigns** tab → click the experiment button (E0 first) → confirm. The first time, the gray video renders (~1 min); after that it is cached.
+3. When the point table says **ready**, click **▶ Run campaign** yourself (fullscreen needs a real click).
+4. At each prompt: follow the highlighted (yellow) line, wait for **stable**, press **Space**. Esc stops the campaign; finished trials are kept and *Run* resumes where it stopped.
 5. **Results** tab → Campaign = yours, X = `distance_cm`, Series = `amplitude_pct`, Metric = *SNR (dB)* or *ID success rate*. Use *Results CSV* if you need the raw table.
 
 Figures for the slides (PNG, 200 dpi, in `experiments/results/figures/`); the campaign id is shown in the Results dropdown and in `experiments/results/campaigns/`:
@@ -96,7 +97,7 @@ The last one is the raw lux trace of one trial, with the LOCK, gap, data and che
 
 ### Roadblocks and challenges (slide 8)
 
-- **Very low sensor rate (~5.6 Hz).** This forced tones well below 2.8 Hz (the proposed 2–3 Hz were impossible) and long slots, so the bitrate is ~0.07–0.09 bit/s (8-bit ID in ~90–110 s).
+- **Very low sensor rate (~5.6 Hz, Nyquist ≈ 2.8 Hz).** 3 Hz is above Nyquist and aliases to ~2.6 Hz. 2 Hz works (our characterization tone was 2 Hz) but with only ~2.8 samples per period and ~20 % loss from the sensor's ~0.18 s averaging, so we moved to 0.5–1.4 Hz for margin. With long slots, the bitrate is ~0.07–0.09 bit/s (8-bit ID in ~90–110 s).
 - **Invisibility vs. detectability.** The amplitude must stay ~1 % to be invisible, which puts the signal at ~1 lux against ~0.5 lux of noise plus integer-lux quantization.
 - **Real video content.** The scene's own brightness changes are often louder than the beacon at its frequencies ("content interference" > 1). Additive `eq brightness` made it worse. Fixed partly with linear-light *multiplicative* gain and content-informed decoding (still in progress).
 - **Video compression.** x264 smooths low-amplitude per-pixel changes (only 15–40 % survived). Block dithering and tuned deadzones keep ~100 %.
@@ -106,7 +107,7 @@ The last one is the raw lux trace of one trial, with the LOCK, gap, data and che
 
 ### Changes to the initial proposal (slide 9)
 
-- Frequencies 2–3 Hz → **0.5–1.4 Hz** (sensor rate).
+- Frequencies 2–3 Hz → **0.5–1.4 Hz**: 3 Hz aliases (above Nyquist), 2 Hz works but with little margin; 4 lower tones give 2 bits per slot.
 - Started on a **uniform gray** background to isolate the channel; real videos come second.
 - Brightness filter → **linear-light gain + dithering**.
 - Added **LOCK preamble + checksum**, and a **PN/BPSK** variant for better sensitivity.
