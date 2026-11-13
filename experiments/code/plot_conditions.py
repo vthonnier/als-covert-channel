@@ -42,7 +42,7 @@ FIG_DIR = RESULTS_DIR / "figures"
 COLORS = ["#2563eb", "#ea580c", "#16a34a", "#dc2626", "#7c3aed", "#0891b2"]
 LABELS = {
     "distance_cm": "Phone–screen distance (cm)",
-    "angle_deg": "Phone tilt vs. screen normal (°)",
+    "angle_deg": "Horizontal angle of the phone vs. screen normal (°)",
     "flashlight_level": "Flashlight level (0 = off)",
     "screen_brightness_pct": "Screen brightness (%)",
     "amplitude_pct": "Beacon amplitude (%)",
