@@ -15,6 +15,7 @@ Drawings are schematic (not to scale) except the model curve of E1.
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -99,7 +100,19 @@ def dim(ax, x0, x1, y, text, color=INK, fs=13):
 
 
 
+# --slides: title-free versions (the slide carries the title), E1 without its model
+# curve, written as docs/figures/slides/schem_*.png
+SLIDE_MODE = "--slides" in sys.argv
+
+
 def save(fig, name):
+    if SLIDE_MODE:
+        out = OUT / "slides"
+        out.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out / f"schem_{name.removeprefix('setup_')}.png", dpi=170, bbox_inches="tight")
+        plt.close(fig)
+        print(f"saved {out}/schem_{name.removeprefix('setup_')}.png")
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     for ext in ("png", "svg"):
         fig.savefig(OUT / f"{name}.{ext}", dpi=200, bbox_inches="tight")
@@ -109,6 +122,8 @@ def save(fig, name):
 
 # ------------------------------------------------------------------ figures
 def title(ax, text):
+    if SLIDE_MODE:
+        return
     ax.set_title(text, fontsize=16, fontweight="bold", color=INK, loc="left")
 
 
@@ -129,13 +144,19 @@ def bench():
 
 
 def e1_distance():
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(14, 5.8), gridspec_kw={"width_ratios": [1, 1]})
+    if SLIDE_MODE:
+        fig, ax = plt.subplots(figsize=(7, 6))
+    else:
+        fig, (ax, bx) = plt.subplots(1, 2, figsize=(14, 5.8), gridspec_kw={"width_ratios": [1, 1]})
     blank(ax, (-6, 22), (-15, 13))
     screen_side(ax)
     rays(ax, 0.0, 16.0)
     phone_side(ax, 16.0, label_xy=(12.5, 7.5))
     dim(ax, 0.0, 16.0, -12.6, "d = 2 → 75 cm")
     title(ax, "E1 · Distance × amplitude (1, 3, 5, 10 %)")
+    if SLIDE_MODE:
+        save(fig, "setup_E1_distance")
+        return
 
     R = r_eq(LAPTOP_DIAG_IN)
     d = np.linspace(0, 85, 400)
