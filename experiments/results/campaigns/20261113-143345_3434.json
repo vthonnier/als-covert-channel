@@ -1,0 +1,217 @@
+{
+ "campaign_id": "20261113-143345_3434",
+ "name": "E3 ambient light \u00b7 13/11 14:33",
+ "created": 1794548025.4181848,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 1,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 20,
+  "margin_s": 1,
+  "lock_s": 6,
+  "gap_s": 2,
+  "lead_s": 3,
+  "tail_s": 2,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.5,0.8,1.1,1.4",
+  "source": "__gray__",
+  "gray_level": 160,
+  "beacon_id": 228
+ },
+ "sweep": {
+  "amplitude_pct": [
+   3
+  ]
+ },
+ "condition_sweep": {
+  "flashlight_level": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "fixed_conditions": {
+  "distance_cm": 30,
+  "angle_deg": 0,
+  "room_light": "off"
+ },
+ "description": "iPhone flashlight off \u2192 level 4, at 30 cm, 0\u00b0, amplitude 3 % (level 0 = E2 at 0\u00b0).",
+ "trials_per_point": 2,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 3,
+    "flashlight_level": 0
+   },
+   "conditions": {
+    "flashlight_level": 0
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 1,
+   "setup": 1,
+   "values": {
+    "amplitude_pct": 3,
+    "flashlight_level": 1
+   },
+   "conditions": {
+    "flashlight_level": 1
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 2,
+   "setup": 2,
+   "values": {
+    "amplitude_pct": 3,
+    "flashlight_level": 2
+   },
+   "conditions": {
+    "flashlight_level": 2
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 3,
+   "setup": 3,
+   "values": {
+    "amplitude_pct": 3,
+    "flashlight_level": 3
+   },
+   "conditions": {
+    "flashlight_level": 3
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  },
+  {
+   "index": 4,
+   "setup": 4,
+   "values": {
+    "amplitude_pct": 3,
+    "flashlight_level": 4
+   },
+   "conditions": {
+    "flashlight_level": 4
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_4bd21225",
+   "duration_s": 113.0
+  }
+ ]
+}
