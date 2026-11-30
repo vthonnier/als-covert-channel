@@ -761,6 +761,8 @@ class BeaconLab:
             "informed_unit_errors": (out.get("informed") or {}).get("unit_errors"),
             "informed_model": (out.get("informed") or {}).get("model"),
             "informed_r2": (out.get("informed") or {}).get("r2"),
+            "informed_sync_peak": (out.get("informed") or {}).get("sync_peak"),
+            "informed_sync_margin": (out.get("informed") or {}).get("sync_margin"),
             "informed_residual_pct": (out.get("informed") or {}).get("residual_pct"),
             "informed_recovered_pct": (out.get("informed") or {}).get("recovered_amplitude_pct"),
             "units_total": ks.get("units_total") or lk.get("units_total"),
@@ -831,6 +833,7 @@ class BeaconLab:
                  "informed_success": rate(items, "informed_correct"),
                  "informed_unit_error_rate": uer(items, "informed_unit_errors")}
             for key in ("known_min_ratio", "lock_min_ratio", "informed_min_ratio",
+                        "informed_sync_peak", "informed_sync_margin",
                         "informed_residual_pct", "informed_r2", "lux_per_pct", "noise_lux",
                         "signal_lux", "snr", "snr_db", "lux_mean",
                         "latency_s", "realized_amplitude_pct", "content_interference"):

@@ -241,12 +241,15 @@ def _outcome(res: dict[str, Any], cfg: BeaconConfig) -> dict[str, Any]:
     inf = res.get("informed") or {}
     if inf and "error" not in inf:
         fit = inf.get("fit") or {}
+        sync = (inf.get("alignment") or {}).get("video_sync") or {}
         out["informed"].update({
             "model": fit.get("model"),
             "r2": (inf.get("alignment") or {}).get("r2"),
             "residual_pct": fit.get("residual_pct"),
             "recovered_amplitude_pct": fit.get("recovered_amplitude_pct"),
             "latency_s": (inf.get("alignment") or {}).get("latency_s"),
+            "sync_peak": sync.get("peak"),
+            "sync_margin": sync.get("margin"),
         })
     elif inf:
         out["informed"]["error"] = inf.get("error")

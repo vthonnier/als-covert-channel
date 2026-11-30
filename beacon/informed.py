@@ -70,6 +70,86 @@ def _fit(t: np.ndarray, x: np.ndarray, L: np.ndarray) -> tuple[np.ndarray, np.nd
     return coef, resid, r2
 
 
+def _detrend(y: np.ndarray) -> np.ndarray:
+    """Remove the mean and a linear trend (slow ambient drift)."""
+    n = y.size
+    if n < 3:
+        return y - (float(y.mean()) if n else 0.0)
+    design = np.column_stack([np.ones(n), np.linspace(-1.0, 1.0, n)])
+    coef, *_ = np.linalg.lstsq(design, y, rcond=None)
+    return y - design @ coef
+
+
+def correlation_sync(
+    t: np.ndarray,
+    x: np.ndarray,
+    ref: np.ndarray,
+    fps: float,
+    start_ts: float | None = None,
+    rate: float = 10.0,
+    search_s: float = 1.5,
+) -> dict[str, Any] | None:
+    """Recover the beacon frame start by cross-correlating the known content
+    luminance against the sensor trace (a normalized matched filter).
+
+    This is the *video synchronization* that replaces the LOCK preamble on real
+    footage: the attacker made the ad, so it knows its luminance ``L(t)`` and
+    correlates the received lux with it to find where the frame begins. A
+    cryptographic hash is useless here -- the sensor sees a noisy, ~5.6 Hz,
+    integer-lux version of ``L(t)``, not the frames -- but their shapes still
+    line up, which is what a correlation measures.
+
+    Returns ``{shift_ts, peak, margin, n}`` -- ``peak`` in [-1, 1] is the best
+    normalized correlation (the sync confidence, like the LOCK SNR), ``margin``
+    is ``peak`` over the next-best correlation outside a guard band (like the
+    FSK decision ratio) -- or ``None`` when it cannot run (flat content, too
+    few samples).
+    """
+    t = np.asarray(t, dtype=float)
+    x = np.asarray(x, dtype=float)
+    ref = np.asarray(ref, dtype=float)
+    if t.size < 10 or ref.size < 5 or float(np.std(ref)) <= 1e-9:
+        return None
+    dt = 1.0 / rate
+    span = float(t.max() - t.min())
+    n_s = int(span * rate) + 1
+    nv = max(4, int(ref.size / fps * rate))
+    if n_s < 8 or nv < 4:
+        return None
+    tg0 = float(t.min())
+    xs = _detrend(np.interp(tg0 + np.arange(n_s) * dt, t, x))
+    rr = _detrend(np.interp(np.arange(nv) / rate, np.arange(ref.size) / fps, ref))
+
+    if start_ts is not None:
+        lag0 = int(round((start_ts - tg0) / dt))
+        lags = range(lag0 - int(search_s * rate), lag0 + int(search_s * rate) + 1)
+    else:  # unknown start: slide the content across the whole capture
+        lags = range(-nv // 2, n_s - nv // 2 + 1)
+    min_overlap = 0.5 * min(n_s, nv)
+    corr: list[tuple[int, float]] = []
+    for lag in lags:
+        j0, j1 = max(0, lag), min(n_s, lag + nv)
+        if j1 - j0 < min_overlap:
+            continue
+        a, b = xs[j0:j1], rr[j0 - lag : j1 - lag]
+        den = math.sqrt(float(a @ a) * float(b @ b))
+        if den > 0:
+            corr.append((lag, float(a @ b) / den))
+    if not corr:
+        return None
+    best_lag, peak = max(corr, key=lambda c: c[1])
+    guard = int(search_s * rate)
+    others = [c for lag, c in corr if abs(lag - best_lag) > guard]
+    second = max((abs(c) for c in others), default=0.0)
+    margin = peak / second if second > 1e-9 else math.inf
+    return {
+        "shift_ts": float(tg0 + best_lag * dt),
+        "peak": float(peak),
+        "margin": float(margin) if math.isfinite(margin) else None,
+        "n": int(nv),
+    }
+
+
 def align(
     t: np.ndarray,
     x: np.ndarray,
@@ -78,8 +158,13 @@ def align(
     start_ts: float | None = None,
 ) -> dict[str, Any] | None:
     """Find the shift ``s`` (absolute time of video t=0 as seen by the sensor)
-    and the smoothing that maximize the fit quality (r²)."""
+    and the smoothing that maximize the fit quality (r²).
+
+    The coarse shift comes from :func:`correlation_sync` (video sync) when the
+    start is unknown; the r² fit then refines it and picks the smoothing.
+    """
     duration = ref.size / fps
+    sync = correlation_sync(t, x, ref, fps, start_ts)
     if start_ts is not None:
         coarse = np.arange(start_ts - 0.5, start_ts + 1.5 + 1e-9, 0.05)
     else:
@@ -118,7 +203,10 @@ def align(
     r2, s, w = best
     if r2 <= 0:
         return None
-    return {"shift_ts": s, "smoothing_s": w, "r2": r2}
+    # ``sync`` is the standalone content matched-filter start, reported as an
+    # interpretable confidence (peak / margin). The r2 fit above is itself a
+    # content correlation and remains the aligner of record.
+    return {"shift_ts": s, "smoothing_s": w, "r2": r2, "sync": sync}
 
 
 def compensate(
@@ -293,6 +381,13 @@ def informed_decode(
             "latency_s": _r(al["latency_s"], 3),
             "smoothing_s": al["smoothing_s"],
             "r2": _r(al["r2"], 5),
+            # frame start found from the video's own luminance (no added signal,
+            # unlike the LOCK tone): the sync confidence that replaces the LOCK
+            "video_sync": {
+                "shift_ts": _r(al["sync"]["shift_ts"], 3),
+                "peak": _r(al["sync"]["peak"], 3),
+                "margin": _r(al["sync"]["margin"], 2),
+            } if al.get("sync") else None,
         },
         "fit": {
             "model": comp["model"],

@@ -51,6 +51,8 @@
     fsk_legacy: { scheme: 'fsk', amplitude_pct: 0.5, preamble: false, checksum: false, slot_s: 20, margin_s: 1, lead_s: 5, tail_s: 0, id_bits: 8, repeats: 1, freqs: '0.5,0.8,1.1,1.4' },
     pn_default: { scheme: 'pn', amplitude_pct: 1, preamble: true, checksum: true, chip_rate: 2, pn_length: 15, lock_s: 6, gap_s: 2, lead_s: 3, tail_s: 2, id_bits: 8, repeats: 1 },
     fast_test: { scheme: 'fsk', amplitude_pct: 1, preamble: true, checksum: true, slot_s: 6, margin_s: 1, lock_s: 4, gap_s: 1.5, lead_s: 2, tail_s: 1, id_bits: 4, repeats: 1 },
+    // 8 tones (3 bits/slot) + 5 s slots: a full 8-bit ID in ~28 s instead of 113 s.
+    fsk_fast: { scheme: 'fsk', amplitude_pct: 3, preamble: true, checksum: true, slot_s: 5, margin_s: 0.8, lock_s: 4, gap_s: 1.5, lead_s: 2, tail_s: 1, id_bits: 8, repeats: 1, freqs: '0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8' },
   };
 
   // ------------------------------------------------------------------- tabs
@@ -536,6 +538,10 @@
   // ------------------------------------------------- ready-made experiments
   // Gray background, FSK default at 1 %, fixed ID: only the physical setup changes.
   const EXP_BASE = { ...PRESETS.fsk_default, source: '__gray__', gray_level: 160, beacon_id: 228 };
+  // E6 uses the fast 8-FSK config; E7 embeds the beacon in real footage (video-aware
+  // decoding needs the reference luminance, so build_reference stays on).
+  const FAST_BASE = { ...PRESETS.fsk_fast, source: '__gray__', gray_level: 160, beacon_id: 228 };
+  const VIDEO_BASE = { ...PRESETS.fsk_default, amplitude_pct: 3, source: '__gray__', gray_level: 160, beacon_id: 228, build_reference: true };
   const EXPERIMENTS = [
     { id: 'E0', name: 'E0 sanity check', desc: '1 trial at 2 cm. Must decode before anything else.',
       sweep: {}, csweep: { distance_cm: [2] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 1 },
@@ -549,13 +555,35 @@
       sweep: { freqs: ['0.5,0.8,1.1,1.4', '1.1,1.4,1.7,2.0'] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
     { id: 'E5', name: 'E5 ceiling LED lamp: FSK vs PN', desc: 'Lamp off / on (its PWM flicker aliases to ~1.43 + 0.49 Hz, on the FSK tones) × FSK vs PN/BPSK × 1, 3, 5 %, at 5 cm.',
       sweep: { scheme: ['fsk', 'pn'], amplitude_pct: [1, 3, 5] }, csweep: { room_light: ['off', 'on'] }, fixed: { distance_cm: 5, angle_deg: 0, flashlight_level: 0 }, n: 1 },
+    { id: 'E6', name: 'E6 fast ID (8-FSK, 5 s slots)', base: FAST_BASE,
+      desc: '8 tones (3 bits/slot) + 5 s slots: one 8-bit ID in ~28 s instead of 113 s. Error rates at 35, 55, 75 cm × amplitude 3, 5 % (10 trials/point). Compare success to E1 at the same distances.',
+      sweep: { amplitude_pct: [3, 5] }, csweep: { distance_cm: [35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 10 },
+    { id: 'E7', name: 'E7 real video: blind vs video-aware', base: VIDEO_BASE, dynamicSource: true, estSources: 3,
+      desc: 'Beacon embedded in real footage at 3 %, 5 cm. Blind decoder (treats the scene as noise) vs video-aware decoder (subtracts the known luminance and syncs on it — no LOCK). Sweeps every real clip in experiments/videos/ (+ gray baseline).',
+      sweep: {}, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
   ];
   const TRIAL_OVERHEAD_S = 8; // settle + tail + save
 
+  // seconds of one frame for a given base config (FSK slots or PN bits)
+  function frameSeconds(base) {
+    const b = { ...EXP_BASE, ...(base || {}) };
+    const lead = (b.lead_s || 0) + (b.preamble ? (b.lock_s || 0) + (b.gap_s || 0) : 0) + (b.tail_s || 0);
+    let units;
+    if (b.scheme === 'pn') {
+      units = Math.ceil((b.id_bits || 8) / 1) + (b.checksum ? 2 : 0);
+      return lead + units * ((b.pn_length || 15) / (b.chip_rate || 2));
+    }
+    const nf = String(b.freqs || '0.5,0.8,1.1,1.4').split(/[,|;]/).filter((s) => s.trim()).length;
+    const bps = Math.max(1, Math.round(Math.log2(nf)));
+    units = Math.ceil((b.id_bits || 8) / bps) + (b.checksum ? 1 : 0);
+    return lead + units * (b.slot_s || 20);
+  }
+
   function expMinutes(e) {
     const n = (o) => Object.values(o).reduce((acc, v) => acc * v.length, 1);
-    const frame = EXP_BASE.lead_s + EXP_BASE.lock_s + EXP_BASE.gap_s + 5 * EXP_BASE.slot_s + EXP_BASE.tail_s;
-    return Math.round((n(e.sweep) * n(e.csweep) * e.n * (frame + TRIAL_OVERHEAD_S)) / 60);
+    const points = n(e.sweep) * (e.dynamicSource ? (e.estSources || 2) : 1);
+    const frame = frameSeconds(e.base);
+    return Math.round((points * n(e.csweep) * e.n * (frame + TRIAL_OVERHEAD_S)) / 60);
   }
 
   function renderExperimentButtons() {
@@ -577,11 +605,26 @@
       $('k-status').textContent = `${open.name} selected: ▶ Run campaign resumes at the first unfinished point`;
       return;
     }
+    const sweep = { ...e.sweep };
+    // real-video experiment: sweep every usable source clip found in the library
+    if (e.dynamicSource) {
+      let sources = [];
+      try { sources = (await api('/api/beacon/sources')).sources; } catch { /* none */ }
+      const frame = frameSeconds(e.base);
+      const clips = sources.filter((s) => s.kind === 'file' && !s.name.startsWith('beacon_')
+        && (!(s.duration > 0) || s.duration >= frame + 1)).map((s) => s.id);
+      if (!clips.length) {
+        alert('No usable source video found.\n\nDrop one or more real clips (bright, dark, fast) at least '
+          + `${Math.round(frame)} s long into experiments/videos/, then click E7 again.`);
+        return;
+      }
+      sweep.source = ['__gray__', ...clips]; // gray = blind/informed baseline (no content)
+    }
     if (!confirm(`Create "${e.name}" (≈ ${expMinutes(e)} min of playback)?\n\nBefore running: display auto-brightness off, brightness ${$('c-brightness').value} %, Display / Phone / Ambient / Screen diagonal filled in the Player & Trials tab.`)) return;
     try {
       const camp = await api('/api/beacon/campaigns', { method: 'POST', body: {
         name: `${e.name} · ${new Date().toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`, description: e.desc,
-        base_params: EXP_BASE, sweep: e.sweep, trials_per_point: e.n, conditions: conditions(),
+        base_params: e.base || EXP_BASE, sweep, trials_per_point: e.n, conditions: conditions(),
         condition_sweep: e.csweep, fixed_conditions: e.fixed,
       } });
       selectedCampaign = camp.campaign_id;

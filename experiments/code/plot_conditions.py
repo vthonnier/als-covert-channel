@@ -47,6 +47,8 @@ LABELS = {
     "screen_brightness_pct": "Screen brightness (%)",
     "amplitude_pct": "Beacon amplitude (%)",
     "ambient_lux": "Ambient light (lux)",
+    "source": "Source content",
+    "slot_s": "FSK slot length (s)",
 }
 
 
@@ -96,6 +98,9 @@ def plot_sweep(rows: list[dict], x: str, series: str | None, title: str, out: Pa
     groups = group(rows, x, series)
     if not groups:
         raise SystemExit(f"No completed trial with a value for '{x}'")
+    # the video-aware (informed) decoder only matters on real content: draw its
+    # success curve when at least one trial produced an informed result
+    has_informed = any(r.get("informed_correct") is not None for r in rows)
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.4))
     for i, (s, by_x) in enumerate(sorted(groups.items(), key=lambda kv: (0, kv[0], "") if isinstance(kv[0], (int, float)) else (1, 0, str(kv[0])))):
         xs = sorted(by_x)
@@ -113,9 +118,13 @@ def plot_sweep(rows: list[dict], x: str, series: str | None, title: str, out: Pa
         known = [_rate(by_x[v], "known_correct") for v in xs]
         lock = [_rate(by_x[v], "lock_correct") for v in xs]
         ax3.plot(xs, [m for m, _ in known], marker="o", color=color,
-                 label=f"known start{'' if not lab else ' · ' + lab}")
+                 label=f"blind, known start{'' if not lab else ' · ' + lab}")
         ax3.plot(xs, [m for m, _ in lock], ":", marker="s", color=color,
-                 label=f"autonomous LOCK{'' if not lab else ' · ' + lab}")
+                 label=f"blind, autonomous LOCK{'' if not lab else ' · ' + lab}")
+        if has_informed:
+            inf = [_rate(by_x[v], "informed_correct") for v in xs]
+            ax3.plot(xs, [m for m, _ in inf], "-.", marker="D", color=color,
+                     label=f"video-aware (content sync){'' if not lab else ' · ' + lab}")
         for v, (_, n) in zip(xs, known, strict=True):
             ax3.annotate(f"n={n}", (v, 1.02), ha="center", fontsize=7, color="#64748b")
     xl = LABELS.get(x, x)
