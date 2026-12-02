@@ -1,0 +1,121 @@
+{
+ "campaign_id": "20261202-113038_c89c",
+ "name": "E7 real video: blind vs video-aware · 02/12 11:30",
+ "created": 1796178638.6227775,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 3,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 20,
+  "margin_s": 1,
+  "lock_s": 6,
+  "gap_s": 2,
+  "lead_s": 3,
+  "tail_s": 2,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.5,0.8,1.1,1.4",
+  "source": "__gray__",
+  "gray_level": 160,
+  "beacon_id": 228,
+  "build_reference": true
+ },
+ "sweep": {
+  "source": [
+   "__gray__",
+   "bbb_3min.mp4"
+  ]
+ },
+ "condition_sweep": {
+  "distance_cm": [
+   5
+  ]
+ },
+ "fixed_conditions": {
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "room_light": "on"
+ },
+ "description": "Beacon embedded in real footage at 3 %, 5 cm. Blind decoder (treats the scene as noise) vs video-aware decoder (subtracts the known luminance and syncs on it — no LOCK). Sweeps every real clip in experiments/videos/ (+ gray baseline). | NOTE: run with ceiling lamp ON (recorded off by mistake), no flicker — steady added light only.",
+ "trials_per_point": 2,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "source": "__gray__",
+    "distance_cm": 5
+   },
+   "conditions": {
+    "distance_cm": 5
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_c29b5edc",
+   "duration_s": 113.0
+  },
+  {
+   "index": 1,
+   "setup": 0,
+   "values": {
+    "source": "bbb_3min.mp4",
+    "distance_cm": 5
+   },
+   "conditions": {
+    "distance_cm": 5
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_17f869a0",
+   "duration_s": 113.0
+  }
+ ]
+}
