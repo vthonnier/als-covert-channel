@@ -1,0 +1,248 @@
+{
+ "campaign_id": "20261202-104649_0514",
+ "name": "E6 fast ID (8-FSK, 5 s slots) · 02/12 10:46",
+ "created": 1796176009.830223,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 3,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 5,
+  "margin_s": 0.8,
+  "lock_s": 4,
+  "gap_s": 1.5,
+  "lead_s": 2,
+  "tail_s": 1,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+  "source": "__gray__",
+  "gray_level": 160,
+  "beacon_id": 228
+ },
+ "sweep": {
+  "amplitude_pct": [
+   3,
+   5
+  ]
+ },
+ "condition_sweep": {
+  "distance_cm": [
+   35,
+   55,
+   75
+  ]
+ },
+ "fixed_conditions": {
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "room_light": "on"
+ },
+ "description": "8 tones (3 bits/slot) + 5 s slots: one 8-bit ID in ~28 s instead of 113 s. Error rates at 35, 55, 75 cm × amplitude 3, 5 % (10 trials/point). Compare success to E1 at the same distances. | NOTE: run with ceiling lamp ON (recorded off by mistake), no flicker — steady added light only.",
+ "trials_per_point": 10,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 3,
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_250cabaa",
+   "duration_s": 28.5
+  },
+  {
+   "index": 1,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 5,
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 5,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a5_gray_b12f401e",
+   "duration_s": 28.5
+  },
+  {
+   "index": 2,
+   "setup": 1,
+   "values": {
+    "amplitude_pct": 3,
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_250cabaa",
+   "duration_s": 28.5
+  },
+  {
+   "index": 3,
+   "setup": 1,
+   "values": {
+    "amplitude_pct": 5,
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 5,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a5_gray_b12f401e",
+   "duration_s": 28.5
+  },
+  {
+   "index": 4,
+   "setup": 2,
+   "values": {
+    "amplitude_pct": 3,
+    "distance_cm": 75
+   },
+   "conditions": {
+    "distance_cm": 75
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_gray_250cabaa",
+   "duration_s": 28.5
+  },
+  {
+   "index": 5,
+   "setup": 2,
+   "values": {
+    "amplitude_pct": 5,
+    "distance_cm": 75
+   },
+   "conditions": {
+    "distance_cm": 75
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 5,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "__gray__",
+    "gray_level": 160,
+    "beacon_id": 228
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a5_gray_b12f401e",
+   "duration_s": 28.5
+  }
+ ]
+}
