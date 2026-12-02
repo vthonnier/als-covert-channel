@@ -561,6 +561,9 @@
     { id: 'E7', name: 'E7 real video: blind vs video-aware', base: VIDEO_BASE, dynamicSource: true, estSources: 3,
       desc: 'Beacon embedded in real footage at 3 %, 5 cm. Blind decoder (treats the scene as noise) vs video-aware decoder (subtracts the known luminance and syncs on it — no LOCK). Sweeps every real clip in experiments/videos/ (+ gray baseline).',
       sweep: {}, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
+    { id: 'E8', name: 'E8 real video: LOCK vs content-sync over distance', base: VIDEO_BASE, realSource: true,
+      desc: 'Real footage swept in distance: blind LOCK (added tone preamble) vs video-aware content-sync (correlate the known luminance, no added signal). Shows the content sync still finds the frame where the LOCK fails. Amplitude 3/6/10 % (3 % is stealthy; higher = visible upper bound). Compares all 3 decoders (known / LOCK / content-aware) per trial.',
+      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
   ];
   const TRIAL_OVERHEAD_S = 8; // settle + tail + save
 
@@ -606,25 +609,28 @@
       return;
     }
     const sweep = { ...e.sweep };
-    // real-video experiment: sweep every usable source clip found in the library
-    if (e.dynamicSource) {
+    let base = e.base || EXP_BASE;
+    // experiments that need real footage: find usable clips (long enough, not a
+    // previous beacon output) in experiments/videos/
+    if (e.dynamicSource || e.realSource) {
       let sources = [];
       try { sources = (await api('/api/beacon/sources')).sources; } catch { /* none */ }
-      const frame = frameSeconds(e.base);
+      const frame = frameSeconds(base);
       const clips = sources.filter((s) => s.kind === 'file' && !s.name.startsWith('beacon_')
         && (!(s.duration > 0) || s.duration >= frame + 1)).map((s) => s.id);
       if (!clips.length) {
-        alert('No usable source video found.\n\nDrop one or more real clips (bright, dark, fast) at least '
-          + `${Math.round(frame)} s long into experiments/videos/, then click E7 again.`);
+        alert('No usable source video found.\n\nDrop a real clip at least '
+          + `${Math.round(frame)} s long into experiments/videos/, then click ${e.id} again.`);
         return;
       }
-      sweep.source = ['__gray__', ...clips]; // gray = blind/informed baseline (no content)
+      if (e.dynamicSource) sweep.source = ['__gray__', ...clips]; // gray = baseline (no content)
+      else base = { ...base, source: clips[0] }; // realSource: one fixed clip, sweep conditions
     }
     if (!confirm(`Create "${e.name}" (≈ ${expMinutes(e)} min of playback)?\n\nBefore running: display auto-brightness off, brightness ${$('c-brightness').value} %, Display / Phone / Ambient / Screen diagonal filled in the Player & Trials tab.`)) return;
     try {
       const camp = await api('/api/beacon/campaigns', { method: 'POST', body: {
         name: `${e.name} · ${new Date().toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`, description: e.desc,
-        base_params: e.base || EXP_BASE, sweep, trials_per_point: e.n, conditions: conditions(),
+        base_params: base, sweep, trials_per_point: e.n, conditions: conditions(),
         condition_sweep: e.csweep, fixed_conditions: e.fixed,
       } });
       selectedCampaign = camp.campaign_id;
