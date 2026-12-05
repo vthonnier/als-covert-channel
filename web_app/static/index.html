@@ -398,6 +398,7 @@
             </div>
             <div class="lab-row">
               <button type="button" id="t-run" class="btn-primary">🔬 Run trial (fullscreen)</button>
+              <button type="button" id="t-baseline" class="btn-secondary" title="Play the reference video (same content, no beacon) with this exact setup. Its sensor trace is subtracted from the beacon trials of the same content and conditions (measured-baseline decoding).">📏 Record baseline pass</button>
               <button type="button" id="t-stop" class="btn-danger" disabled>⏹ Abort trial</button>
               <span class="muted" id="t-status"></span>
             </div>
@@ -415,6 +416,7 @@
             <div class="lab-row wrap">
               <label class="grow">Name <input type="text" id="k-name" placeholder="e.g. amplitude sweep gray vs bbb"></label>
               <label>Trials / point <input type="number" id="k-n" value="3" min="1"></label>
+              <label title="Reference passes (video without beacon) recorded per content and setup before its trials, for the measured-baseline decoding. 0 = off.">Baseline passes <input type="number" id="k-baseline" value="0" min="0" max="10"></label>
               <label>IDs
                 <select id="k-ids">
                   <option value="fixed">fixed (Build tab ID)</option>
@@ -471,6 +473,10 @@
               <option value="informed_unit_error_rate">Unit error rate (informed)</option>
               <option value="informed_min_ratio">Min decision margin (informed)</option>
               <option value="informed_residual_pct">Residual after content compensation (%)</option>
+              <option value="measured_success">ID success rate (measured baseline)</option>
+              <option value="measured_unit_error_rate">Unit error rate (measured baseline)</option>
+              <option value="measured_min_ratio">Min decision margin (measured baseline)</option>
+              <option value="measured_residual_pct">Residual after measured-baseline subtraction (%)</option>
               <option value="lock_detect">LOCK detection rate</option>
               <option value="known_unit_error_rate">Unit error rate (known start)</option>
               <option value="lock_unit_error_rate">Unit error rate (LOCK)</option>

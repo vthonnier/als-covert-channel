@@ -380,18 +380,21 @@
     };
   }
 
-  async function runOneTrial(video, extra = {}) {
+  // variant 'reference' = baseline pass: the same content without the beacon,
+  // recorded with the same setup and subtracted from the beacon trials (A1)
+  async function runOneTrial(video, extra = {}, variant = 'beacon') {
     const settle = Math.max(0, parseFloat($('k-settle').value) || 0);
-    activeTrial = await api('/api/beacon/trials', { method: 'POST', body: { video_id: video.video_id, conditions: conditions(), ...extra } });
+    activeTrial = await api('/api/beacon/trials', { method: 'POST', body: { video_id: video.video_id, conditions: conditions(), ...extra, variant } });
     $('t-stop').disabled = false;
     $('mon-trial').textContent = activeTrial.trial_id;
-    await loadFsVideo(video, 'beacon');
+    await loadFsVideo(video, variant);
     fs.video.pause();
     fs.video.currentTime = 0;
-    showHud(`Settling ${settle}s · ID ${video.beacon_id} · ${video.video_id}`);
+    const what = variant === 'reference' ? 'baseline pass (no beacon)' : `ID ${video.beacon_id}`;
+    showHud(`Settling ${settle}s · ${what} · ${video.video_id}`);
     await sleep(settle * 1000);
     if (stopRequested) return finishTrial(true);
-    showHud(`Playing · ID ${video.beacon_id}`);
+    showHud(`Playing · ${what}`);
     await fs.video.play().catch((e) => console.warn(e));
     const reason = await waitEnded((video.video.duration_s || 120) + 20);
     if (reason !== 'ended') return finishTrial(true);
@@ -409,8 +412,11 @@
     try {
       const res = await api(`/api/beacon/trials/${id}/stop`, { method: 'POST', body: { aborted } });
       const row = res.row;
-      const msg = aborted ? `Trial ${id} aborted` :
-        `Trial saved · expected ${row.expected_id} · known-start ${fmt(row.known_id)} ${row.known_correct ? '✓' : '✗'} · LOCK ${fmt(row.lock_id)} ${row.lock_correct ? '✓' : '✗'} · live ${fmt(row.live_id)}`;
+      const measured = row.measured_id !== null && row.measured_id !== undefined
+        ? ` · measured ${fmt(row.measured_id)} ${row.measured_correct ? '✓' : '✗'}` : '';
+      const msg = aborted ? `Trial ${id} aborted` : row.variant === 'reference'
+        ? `Baseline pass saved (${row.n_samples} samples) · used by the beacon trials of this content + setup`
+        : `Trial saved · expected ${row.expected_id} · known-start ${fmt(row.known_id)} ${row.known_correct ? '✓' : '✗'} · LOCK ${fmt(row.lock_id)} ${row.lock_correct ? '✓' : '✗'} · live ${fmt(row.live_id)}${measured}`;
       $('t-status').textContent = msg;
       showHud(msg);
       return res;
@@ -420,13 +426,14 @@
     }
   }
 
-  async function runSingleTrial() {
+  async function runSingleTrial(variant = 'beacon') {
     if (!currentVideo) return alert('Load a video first (table on the left)');
     if (campaignRunning) return;
+    if (variant === 'reference' && !currentVideo.reference_url) return alert('This video has no reference render (enable build_reference and render again)');
     stopRequested = false;
     openFs();
     try {
-      await runOneTrial(currentVideo);
+      await runOneTrial(currentVideo, {}, variant);
     } catch (err) {
       alert(`Trial error: ${err.message}`);
     }
@@ -564,6 +571,9 @@
     { id: 'E8', name: 'E8 real video: LOCK vs content-sync over distance', base: VIDEO_BASE, realSource: true,
       desc: 'Real footage swept in distance: blind LOCK (added tone preamble) vs video-aware content-sync (correlate the known luminance, no added signal). Shows the content sync still finds the frame where the LOCK fails. Amplitude 3/6/10 % (3 % is stealthy; higher = visible upper bound). Compares all 3 decoders (known / LOCK / content-aware) per trial.',
       sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
+    { id: 'E9', name: 'E9 measured vs theoretical baseline', base: VIDEO_BASE, realSource: true, baselinePasses: 2,
+      desc: 'Real footage at 3 %, 5 and 35 cm. Before the beacon trials of each setup, 2 baseline passes (same clip, no beacon) are recorded; every trial is then decoded with the theoretical model (video-aware) AND with the measured baseline subtracted. How much does the residual drop and the success rate rise?',
+      sweep: { amplitude_pct: [3] }, csweep: { distance_cm: [5, 35] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 3 },
   ];
   const TRIAL_OVERHEAD_S = 8; // settle + tail + save
 
@@ -586,7 +596,10 @@
     const n = (o) => Object.values(o).reduce((acc, v) => acc * v.length, 1);
     const points = n(e.sweep) * (e.dynamicSource ? (e.estSources || 2) : 1);
     const frame = frameSeconds(e.base);
-    return Math.round((points * n(e.csweep) * e.n * (frame + TRIAL_OVERHEAD_S)) / 60);
+    // baseline passes: one set per content (= per source) and setup
+    const sources = e.dynamicSource ? (e.estSources || 2) : 1;
+    const passes = (e.baselinePasses || 0) * sources * n(e.csweep);
+    return Math.round(((points * n(e.csweep) * e.n + passes) * (frame + TRIAL_OVERHEAD_S)) / 60);
   }
 
   function renderExperimentButtons() {
@@ -631,7 +644,7 @@
       const camp = await api('/api/beacon/campaigns', { method: 'POST', body: {
         name: `${e.name} · ${new Date().toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`, description: e.desc,
         base_params: base, sweep, trials_per_point: e.n, conditions: conditions(),
-        condition_sweep: e.csweep, fixed_conditions: e.fixed,
+        condition_sweep: e.csweep, fixed_conditions: e.fixed, baseline_passes: e.baselinePasses || 0,
       } });
       selectedCampaign = camp.campaign_id;
       await loadCampaigns();
@@ -734,6 +747,7 @@
       beacon_ids: idsMode === 'list' ? $('k-idlist').value.split(/[,; ]+/).filter(Boolean).map(Number) : null,
       conditions: conditions(),
       condition_sweep: getCondSweep(),
+      baseline_passes: parseInt($('k-baseline').value, 10) || 0,
     };
     try {
       const camp = await api('/api/beacon/campaigns', { method: 'POST', body });
@@ -820,6 +834,13 @@
           lastSetup = JSON.stringify(setup);
           lastValues = setup;
         }
+        if (next.baseline_needed > 0) {
+          // measured baseline: reference pass of this content + setup first (not a campaign trial)
+          $('k-status').textContent = `Baseline pass for point #${p.index} (${label}), ${next.baseline_needed} left`;
+          await runOneTrial(next.video, { campaign_id: selectedCampaign, conditions: { ...conditions(), ...setup } }, 'reference');
+          await sleep(1500);
+          continue;
+        }
         await runOneTrial(next.video, {
           campaign_id: selectedCampaign, point: p.values, point_index: p.index,
           conditions: { ...conditions(), ...setup },
@@ -896,8 +917,8 @@
   }
 
   function renderAggTable(agg) {
-    const keys = ['n', 'known_success', 'lock_success', 'live_success', 'informed_success', 'lock_detect',
-      'informed_residual_pct', 'known_unit_error_rate', 'known_min_ratio', 'lock_min_ratio', 'snr_db', 'signal_lux', 'lux_mean', 'lux_per_pct', 'noise_lux', 'latency_s', 'realized_amplitude_pct', 'content_interference'];
+    const keys = ['n', 'known_success', 'lock_success', 'live_success', 'informed_success', 'measured_success', 'lock_detect',
+      'informed_residual_pct', 'measured_residual_pct', 'known_unit_error_rate', 'known_min_ratio', 'lock_min_ratio', 'snr_db', 'signal_lux', 'lux_mean', 'lux_per_pct', 'noise_lux', 'latency_s', 'realized_amplitude_pct', 'content_interference'];
     $('r-agg').innerHTML = `<thead><tr>${agg.series ? `<th>${esc(agg.series)}</th>` : ''}<th>${esc(agg.x)}</th>${keys.map((k) => `<th>${k.replace(/_/g, ' ')}</th>`).join('')}</tr></thead><tbody>${
       agg.points.map((p) => `<tr>${agg.series ? `<td>${esc(p.series)}</td>` : ''}<td>${esc(p.x)}</td>${keys.map((k) => `<td>${fmt(p[k], 3)}</td>`).join('')}</tr>`).join('')
       || `<tr><td colspan="${keys.length + 2}" class="muted">No completed trial yet</td></tr>`}</tbody>`;
@@ -909,15 +930,16 @@
     const camp = $('r-campaign').value;
     if (camp) rows = rows.filter((r) => r.campaign_id === camp);
     $('r-trials').innerHTML = `<thead><tr><th>time</th><th>status</th><th>input</th><th>video</th><th>amp %</th><th>exp</th>
-      <th>known</th><th>LOCK</th><th>live</th><th title="content-compensated (informed) decoding">informed</th><th>margin</th><th>lux/%</th><th>noise</th><th>latency</th><th></th></tr></thead><tbody>${
+      <th>known</th><th>LOCK</th><th>live</th><th title="content-compensated (informed) decoding">informed</th><th title="measured baseline subtracted (A1); 📏 = baseline pass">measured</th><th>margin</th><th>lux/%</th><th>noise</th><th>latency</th><th></th></tr></thead><tbody>${
       rows.slice(0, 300).map((r) => `<tr>
         <td>${r.created ? new Date(r.created * 1000).toLocaleString() : '--'}</td><td>${esc(r.status)}</td><td>${esc(r.input_source)}</td>
         <td><code title="${esc(r.video_id)}">${esc((r.video_id || '').slice(0, 22))}</code></td><td>${fmt(r.amplitude_pct, 2)}</td><td>${fmt(r.expected_id)}</td>
         <td>${fmt(r.known_id)} ${tick(r.known_correct)}</td><td>${fmt(r.lock_id)} ${tick(r.lock_correct)}</td><td>${fmt(r.live_id)} ${tick(r.live_correct)}</td><td title="${esc(r.informed_model || '')} · residual ${fmt(r.informed_residual_pct, 2)} %">${fmt(r.informed_id)} ${tick(r.informed_correct)}</td>
+        <td title="${r.variant === 'reference' ? 'baseline pass (video without beacon)' : `${fmt(r.baseline_passes)} pass(es) · residual ${fmt(r.measured_residual_pct, 2)} %`}">${r.variant === 'reference' ? '📏' : `${fmt(r.measured_id)} ${tick(r.measured_correct)}`}</td>
         <td>${fmt(r.known_min_ratio, 2)}</td><td>${fmt(r.lux_per_pct, 3)}</td><td>${fmt(r.noise_lux, 3)}</td><td>${fmt(r.latency_s, 3)}</td>
         <td class="actions"><button type="button" data-detail="${esc(r.trial_id)}">ⓘ</button><a href="/api/beacon/trials/${encodeURIComponent(r.trial_id)}/samples.csv">CSV</a>
           <button type="button" data-rean="${esc(r.trial_id)}" title="Re-run offline analysis">↻</button><button type="button" class="btn-danger" data-delt="${esc(r.trial_id)}">🗑</button></td></tr>`).join('')
-      || '<tr><td colspan="15" class="muted">No trial yet</td></tr>'}</tbody>`;
+      || '<tr><td colspan="16" class="muted">No trial yet</td></tr>'}</tbody>`;
     const t = $('r-trials');
     t.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', async () => {
       const rec = await api(`/api/beacon/trials/${encodeURIComponent(b.dataset.detail)}`);
@@ -1045,7 +1067,8 @@
       await loadFsVideo(currentVideo, $('p-variant').value === 'reference' && currentVideo.reference_url ? 'reference' : 'beacon');
       fs.video.play().catch(() => {});
     });
-    $('t-run').addEventListener('click', runSingleTrial);
+    $('t-run').addEventListener('click', () => runSingleTrial('beacon'));
+    $('t-baseline').addEventListener('click', () => runSingleTrial('reference'));
     $('t-stop').addEventListener('click', () => { stopRequested = true; });
 
     $('k-add-sweep').addEventListener('click', () => { addSweepRow('amplitude_pct', ''); saveSweeps(); });

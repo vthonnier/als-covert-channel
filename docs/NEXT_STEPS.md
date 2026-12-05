@@ -11,7 +11,7 @@
 
 | # | Amélioration | Pourquoi | État |
 |---|---|---|---|
-| A1 | **Baseline mesurée** : enregistrer une passe de référence (vidéo sans beacon) et soustraire cette trace capteur réelle au lieu de la luminance théorique | Réduit le résidu de ~6 % (capture gamma, non-linéarité, empreinte réelle) → video-aware 1/2 → 2/2 | à coder (infra A/B existe déjà) |
+| A1 | **Baseline mesurée** : enregistrer une passe de référence (vidéo sans beacon) et soustraire cette trace capteur réelle au lieu de la luminance théorique | Réduit le résidu de ~6 % (capture gamma, non-linéarité, empreinte réelle) → video-aware 1/2 → 2/2 | codé (`beacon/baseline.py`, passes de référence dans le Beacon Lab), à valider sur vraie vidéo via B4 |
 | A2 | **Modèle d'empreinte / distance** : exploiter `compensate_tiles` (déjà codé) et vérifier que le résidu baisse en s'éloignant | Le résidu 6 % vient en partie du « trop près » | partiellement là, à tester via E8 |
 | A3 | **Amplitude plus forte (7–10 %)** | Met le beacon au-dessus du résidu ; borne haute de visibilité. Estimation : 7–8 %, voire 10 % de loin | déjà dans E8 (3/6/10 %) |
 | A4 | **Contenu adaptatif / masquage perceptuel** : moduler plus fort là où la scène bouge déjà (scènes claires/agitées, fondus) et moins dans les scènes calmes | Grosses variations globales mais invisibles à l'œil, en exploitant la vidéo | à coder (idée dans le plan) |
@@ -25,7 +25,7 @@
 | B1 | **E8** (LOCK vs content-sync × distance × 3/6/10 %) | La sync-contenu tient-elle où le LOCK meurt ? Le résidu baisse-t-il en s'éloignant (A2) ? L'amplitude forte aide-t-elle (A3) ? | créé, à lancer |
 | B2 | **E6 lampe OFF** | Refaire le 8-FSK rapide sans lampe → comparaison propre avec E1 (le run actuel était lampe ON) | à relancer |
 | B3 | **E7 étendu** | n ≥ 10, + 2 clips (bright/dark/fast à déposer dans `experiments/videos/`), + amplitude | à faire |
-| B4 | **Expérience baseline mesurée** (après A1) | Théorique vs mesurée sur vraie vidéo : de combien tombe le résidu / monte le taux de succès | dépend de A1 |
+| B4 | **Expérience baseline mesurée** (après A1) | Théorique vs mesurée sur vraie vidéo : de combien tombe le résidu / monte le taux de succès | créée (preset E9 : 2 passes de référence par setup, 5/35 cm, 3 %), à lancer |
 | B5 | **Perception A/B** | Les gens voient-ils le beacon à 3 / 6 / 10 % ? (valide la furtivité de A3) | à faire |
 
 ## C. Livrables encore ouverts (hors « expériences »)
