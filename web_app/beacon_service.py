@@ -304,10 +304,24 @@ class BeaconLab:
                 return False
         return True
 
-    def baseline_trials(self, content_key: str | None, conditions: dict[str, Any] | None,
-                        input_source: str | None = None) -> list[dict[str, Any]]:
-        """Saved reference passes (``variant="reference"``, done) matching a
-        content and a physical setup, oldest first."""
+    @staticmethod
+    def setup_diff(a: dict[str, Any] | None, b: dict[str, Any] | None) -> dict[str, list[Any]]:
+        """Conditions that differ between two setups: ``{key: [a, b]}`` (keys
+        missing on either side are not compared)."""
+        a, b = a or {}, b or {}
+        out = {}
+        for k in BASELINE_MATCH_KEYS:
+            va, vb = a.get(k), b.get(k)
+            if va in (None, "") or vb in (None, ""):
+                continue
+            if any(isinstance(v, float) and math.isnan(v) for v in (va, vb)):
+                continue
+            if _num(va) != _num(vb):
+                out[k] = [_num(va), _num(vb)]
+        return out
+
+    def _reference_passes(self, content_key: str | None,
+                          input_source: str | None = None) -> list[dict[str, Any]]:
         if not content_key or not TRIALS_DIR.exists():
             return []
         out = []
@@ -324,16 +338,54 @@ class BeaconLab:
                 continue
             if input_source and rec.get("input_source") not in (None, input_source):
                 continue
-            if self._same_setup(rec.get("conditions"), conditions):
-                out.append(rec)
+            out.append(rec)
         out.sort(key=lambda r: r.get("armed_ts") or 0)
         return out
 
-    def baseline_for(self, record: dict[str, Any]) -> dict[str, Any] | None:
-        """Measured baseline of a beacon trial: its matching reference passes,
-        averaged on video time (``None`` when none was recorded)."""
+    def baseline_trials(self, content_key: str | None, conditions: dict[str, Any] | None,
+                        input_source: str | None = None) -> list[dict[str, Any]]:
+        """Saved reference passes (``variant="reference"``, done) matching a
+        content and a physical setup, oldest first."""
+        return [r for r in self._reference_passes(content_key, input_source)
+                if self._same_setup(r.get("conditions"), conditions)]
+
+    def cross_baseline_trials(self, record: dict[str, Any]) -> list[dict[str, Any]]:
+        """Reference passes of the same content recorded in a DIFFERENT setup.
+
+        Tests whether a baseline survives a setup change (the attacker cannot
+        record a baseline at every viewer's distance / lighting). The campaign's
+        ``baseline_setup`` is used when the trial belongs to one; otherwise the
+        closest other setup (fewest differing conditions, then most passes).
+        """
         key = record.get("content_key") or self.content_key(record.get("video_id", ""))
-        refs = self.baseline_trials(key, record.get("conditions"), record.get("input_source"))
+        cond = record.get("conditions") or {}
+        refs = [r for r in self._reference_passes(key, record.get("input_source"))
+                if self.setup_diff(r.get("conditions"), cond)]
+        if not refs:
+            return []
+        camp = self.get_campaign(record["campaign_id"]) if record.get("campaign_id") else None
+        ref_setup = (camp or {}).get("baseline_setup")
+        if ref_setup:
+            ref_setup = {**(camp.get("fixed_conditions") or {}), **ref_setup}
+            return [r for r in refs if self._same_setup(r.get("conditions"), ref_setup)]
+        groups: list[list[dict[str, Any]]] = []
+        for r in refs:
+            for g in groups:
+                if not self.setup_diff(g[0].get("conditions"), r.get("conditions")):
+                    g.append(r)
+                    break
+            else:
+                groups.append([r])
+        groups.sort(key=lambda g: (len(self.setup_diff(g[0].get("conditions"), cond)), -len(g)))
+        return groups[0]
+
+    def baseline_for(self, record: dict[str, Any], cross: bool = False) -> dict[str, Any] | None:
+        """Measured baseline of a beacon trial: its matching reference passes,
+        averaged on video time (``None`` when none was recorded). ``cross``:
+        passes from another setup instead (see :meth:`cross_baseline_trials`)."""
+        key = record.get("content_key") or self.content_key(record.get("video_id", ""))
+        refs = (self.cross_baseline_trials(record) if cross else
+                self.baseline_trials(key, record.get("conditions"), record.get("input_source")))
         passes, ids = [], []
         for rec in refs:
             path = self.trial_samples_path(rec["trial_id"])
@@ -351,6 +403,7 @@ class BeaconLab:
         base = build_baseline(passes, ref.get("luma"), ref.get("fps"), ref.get("tiles"))
         if base is not None:
             base["trial_ids"] = ids
+            base["setup_diff"] = self.setup_diff(refs[0].get("conditions"), record.get("conditions"))
         return base
 
     def list_videos(self) -> list[dict[str, Any]]:
@@ -722,11 +775,11 @@ class BeaconLab:
                 if trial.get("variant") == "reference":
                     analysis = self._baseline_pass_summary(t, x, trial["start_ts"])
                 else:
-                    base = self.baseline_for(trial)
+                    base, base_x = self.baseline_for(trial), self.baseline_for(trial, cross=True)
                     analysis = analyze_capture(t, x, cfg, trial["beacon_id"], trial["start_ts"],
                                                meta, reference=self.reference_for(trial["video_id"]),
-                                               baseline=base)
-                    self._tag_baseline(analysis, base)
+                                               baseline=base, baseline_cross=base_x)
+                    self._tag_baseline(analysis, base, base_x)
             except Exception as exc:
                 analysis = {"error": str(exc)}
         record = {
@@ -762,11 +815,16 @@ class BeaconLab:
         }
 
     @staticmethod
-    def _tag_baseline(analysis: dict[str, Any], base: dict[str, Any] | None) -> None:
-        """Record which reference passes the measured decoding subtracted."""
-        mea = analysis.get("measured") if isinstance(analysis, dict) else None
-        if isinstance(mea, dict) and "error" not in mea and base:
-            mea["baseline_trials"] = base.get("trial_ids")
+    def _tag_baseline(analysis: dict[str, Any], base: dict[str, Any] | None,
+                      base_x: dict[str, Any] | None = None) -> None:
+        """Record which reference passes the measured decodings subtracted."""
+        if not isinstance(analysis, dict):
+            return
+        for key, b in (("measured", base), ("measured_cross", base_x)):
+            mea = analysis.get(key)
+            if isinstance(mea, dict) and "error" not in mea and b:
+                mea["baseline_trials"] = b.get("trial_ids")
+                mea["setup_diff"] = b.get("setup_diff")
 
     def list_trials(self) -> list[dict[str, Any]]:
         rows = []
@@ -807,11 +865,12 @@ class BeaconLab:
         if record.get("variant") == "reference":
             record["analysis"] = self._baseline_pass_summary(t, x, record["start_ts"])
         else:
-            base = self.baseline_for(record)
+            base, base_x = self.baseline_for(record), self.baseline_for(record, cross=True)
             record["analysis"] = analyze_capture(
                 t, x, cfg, record["beacon_id"], record["start_ts"], meta,
-                reference=self.reference_for(record["video_id"]), baseline=base)
-            self._tag_baseline(record["analysis"], base)
+                reference=self.reference_for(record["video_id"]), baseline=base,
+                baseline_cross=base_x)
+            self._tag_baseline(record["analysis"], base, base_x)
         record["reanalyzed"] = time.time()
         _write_json(TRIALS_DIR / trial_id / "trial.json", record)
         return _json_safe(record)
@@ -911,6 +970,19 @@ class BeaconLab:
             "measured_residual_pct": (out.get("measured") or {}).get("residual_pct"),
             "measured_recovered_pct": (out.get("measured") or {}).get("recovered_amplitude_pct"),
             "baseline_passes": (out.get("measured") or {}).get("n_passes"),
+            # cross-setup baseline: reference passes recorded in ANOTHER setup
+            "measured_cross_id": (out.get("measured_cross") or {}).get("decoded_id"),
+            "measured_cross_correct": (out.get("measured_cross") or {}).get("correct"),
+            "measured_cross_min_ratio": (out.get("measured_cross") or {}).get("min_ratio"),
+            "measured_cross_unit_errors": (out.get("measured_cross") or {}).get("unit_errors"),
+            "measured_cross_r2": (out.get("measured_cross") or {}).get("r2"),
+            "measured_cross_residual_pct": (out.get("measured_cross") or {}).get("residual_pct"),
+            "baseline_cross_passes": (out.get("measured_cross") or {}).get("n_passes"),
+            # e.g. "distance_cm 5->35; room_light off->on" (baseline setup -> trial setup)
+            "baseline_cross_diff": "; ".join(
+                f"{k} {a}->{b}" for k, (a, b) in
+                ((an.get("measured_cross") or {}).get("setup_diff") or {}).items()) or None
+            if isinstance(an, dict) else None,
             "units_total": ks.get("units_total") or lk.get("units_total"),
             "live_id": live_best.get("beacon_id"),
             "live_correct": live_best.get("correct"),
@@ -982,11 +1054,15 @@ class BeaconLab:
                  "informed_success": rate(items, "informed_correct"),
                  "informed_unit_error_rate": uer(items, "informed_unit_errors"),
                  "measured_success": rate(items, "measured_correct"),
-                 "measured_unit_error_rate": uer(items, "measured_unit_errors")}
+                 "measured_unit_error_rate": uer(items, "measured_unit_errors"),
+                 "measured_cross_success": rate(items, "measured_cross_correct"),
+                 "measured_cross_unit_error_rate": uer(items, "measured_cross_unit_errors")}
             for key in ("known_min_ratio", "lock_min_ratio", "informed_min_ratio",
                         "informed_sync_peak", "informed_sync_margin",
                         "informed_residual_pct", "informed_r2",
                         "measured_min_ratio", "measured_residual_pct", "measured_r2",
+                        "measured_cross_min_ratio", "measured_cross_residual_pct",
+                        "measured_cross_r2",
                         "lux_per_pct", "noise_lux",
                         "signal_lux", "snr", "snr_db", "lux_mean",
                         "latency_s", "realized_amplitude_pct", "content_interference"):
@@ -1027,7 +1103,8 @@ class BeaconLab:
                         conditions: dict[str, Any] | None = None,
                         condition_sweep: dict[str, list[Any]] | None = None,
                         fixed_conditions: dict[str, Any] | None = None,
-                        description: str = "", baseline_passes: int = 0) -> dict[str, Any]:
+                        description: str = "", baseline_passes: int = 0,
+                        baseline_setup: dict[str, Any] | None = None) -> dict[str, Any]:
         """Parameter grid x physical-condition grid x N trials per point.
 
         Condition combinations are the *outer* loop: all parameter points of one
@@ -1035,6 +1112,11 @@ class BeaconLab:
         when the condition values change. With ``baseline_passes`` > 0, that
         many reference passes (video without beacon) are recorded for each
         content and setup before its beacon trials (measured baseline, A1).
+        With ``baseline_setup`` (e.g. ``{"distance_cm": 5, "room_light": "off"}``)
+        the same number of passes is ALSO recorded once per content in that
+        reference setup, first: every trial is then decoded against its own
+        setup's baseline (``measured``) and against the reference setup's one
+        (``measured_cross``), which tests the baseline across setups.
         """
         if baseline_passes < 0 or baseline_passes > 10:
             raise ValueError("baseline_passes must be between 0 and 10")
@@ -1081,6 +1163,7 @@ class BeaconLab:
             # an angle sweep): applied to every trial, shown in the setup prompt
             "fixed_conditions": dict(fixed_conditions or {}), "description": description,
             "baseline_passes": int(baseline_passes),
+            "baseline_setup": dict(baseline_setup or {}),
             "trials_per_point": int(trials_per_point),
             "conditions": conditions or {}, "points": points,
         }
@@ -1159,11 +1242,22 @@ class BeaconLab:
             return {"done": not todo, "waiting_render": bool(todo), "point": None}
         ready.sort(key=lambda p: (p["trials_done"], p["index"]))
         point = ready[0]
-        # measured baseline: reference passes still missing for this content + setup
-        need = 0
-        if int(camp.get("baseline_passes") or 0) > 0:
-            setup = {**(camp.get("fixed_conditions") or {}), **(point.get("conditions") or {})}
-            have = len(self.baseline_trials(self.content_key(point["video_id"]), setup))
-            need = max(0, int(camp["baseline_passes"]) - have)
+        # measured baseline: reference passes still missing for this content, first
+        # in the campaign's reference setup (cross-setup test), then in this setup
+        need, bsetup = 0, None
+        n_passes = int(camp.get("baseline_passes") or 0)
+        if n_passes > 0:
+            fixed = camp.get("fixed_conditions") or {}
+            key = self.content_key(point["video_id"])
+            candidates = []
+            if camp.get("baseline_setup"):
+                candidates.append({**fixed, **camp["baseline_setup"]})
+            candidates.append({**fixed, **(point.get("conditions") or {})})
+            for setup in candidates:
+                missing = n_passes - len(self.baseline_trials(key, setup))
+                if missing > 0:
+                    need, bsetup = missing, setup
+                    break
         return {"done": False, "waiting_render": False, "point": point,
-                "video": self.get_video(point["video_id"]), "baseline_needed": need}
+                "video": self.get_video(point["video_id"]), "baseline_needed": need,
+                "baseline_conditions": bsetup}

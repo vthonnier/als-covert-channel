@@ -82,7 +82,16 @@ Results gain a `measured` method next to `known_start`, `lock` and
 Baseline passes are kept out of the result rows and campaign counts. Trials
 recorded before their baseline existed pick it up with ↻ (reanalyze).
 
-Assumptions: same physical setup for baseline and beacon passes (a moved
+**Cross-setup** (`measured_cross`): the same decoding with passes recorded in
+ANOTHER setup (the campaign's `baseline_setup`, or else the closest other
+setup). Rows carry `baseline_cross_diff` (e.g. `distance_cm 5->35`). This is
+what tells whether a baseline recorded once survives a viewer at another
+distance / under another light. On synthetic data, gain and ambient changes
+are absorbed by the fit, but a different footprint (farther = the sensor sees
+more of the screen) is not: residual ~2 % same setup, ~10 % with a 4x wider
+footprint.
+
+Assumptions: same physical setup for baseline and beacon passes (for `measured`) (a moved
 phone breaks it); all baseline light is attributed to the screen, so a strong
 ambient lamp biases the recovered amplitude low (decisions are ratio-based and
 unaffected); baseline sensor noise adds to the residual (average several

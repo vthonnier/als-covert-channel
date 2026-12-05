@@ -588,3 +588,52 @@ def test_campaign_requests_baseline_passes(lab):
     assert nxt["baseline_needed"] == 0
     # the baseline pass is not a campaign trial
     assert lab.campaign_status(camp["campaign_id"])["trials_done"] == 0
+
+
+def _play_mock(lab, video_id, conditions, campaign_id=None, point=None, point_index=None,
+               variant="beacon", seed=0):
+    trial = lab.start_trial(video_id, conditions, campaign_id, point, point_index, variant)
+    lab.report_playback(video_id, "playing", 0.0, variant)
+    t0 = lab.playback["t0"]
+    dur = lab.get_video(video_id)["video"]["duration_s"]
+    ts, rng = t0 - 1.0, np.random.default_rng(seed)
+    while ts < t0 + dur + 2.0:
+        lab.bridge.record_sample(ts, lab.mock_screen_lux(ts), int(ts * 1000))
+        ts += rng.uniform(0.16, 0.20)
+    lab.report_playback(video_id, "ended", dur, variant)
+    return lab.stop_trial(trial["trial_id"])
+
+
+def test_cross_setup_baseline_campaign(lab):
+    """Baseline recorded once in a reference setup, trials elsewhere: each trial
+    is decoded with its own setup's baseline AND the reference setup's one."""
+    camp = lab.create_campaign("x", {**PARAMS, "beacon_id": 7}, {}, trials_per_point=1,
+                               condition_sweep={"distance_cm": [20, 3]},
+                               fixed_conditions={"room_light": "off"}, baseline_passes=1,
+                               baseline_setup={"distance_cm": 3})
+    cid = camp["campaign_id"]
+    _wait_jobs(lab)
+    seen = []
+    for k in range(10):
+        nxt = lab.next_campaign_point(cid)
+        if nxt["done"]:
+            break
+        p = nxt["point"]
+        if nxt["baseline_needed"]:
+            cond = nxt["baseline_conditions"]
+            seen.append(("ref", cond["distance_cm"]))
+            _play_mock(lab, p["video_id"], cond, cid, variant="reference", seed=k)
+            continue
+        cond = {"room_light": "off", **p["conditions"]}
+        seen.append(("trial", cond["distance_cm"]))
+        _play_mock(lab, p["video_id"], cond, cid, p["values"], p["index"], seed=k)
+    # reference setup first, then the tested setup's own baseline, then the trial
+    assert seen == [("ref", 3), ("ref", 20), ("trial", 20), ("trial", 3)]
+    rows = {r["cond_distance_cm"]: r for r in lab.results_rows(cid)}
+    far, near = rows[20], rows[3]
+    assert far["measured_correct"] is True and far["measured_cross_correct"] is True
+    assert far["baseline_cross_diff"] == "distance_cm 3->20"
+    # in the reference setup itself there is nothing "cross" to test
+    assert near["measured_correct"] is True and near["measured_cross_correct"] is None
+    agg = lab.aggregate(lab.results_rows(cid), "distance_cm")
+    assert [p["measured_cross_success"] for p in agg["points"]] == [None, 1.0]

@@ -100,13 +100,16 @@ def analyze_capture(
     video_meta: dict[str, Any] | None = None,
     reference: dict[str, Any] | None = None,
     baseline: dict[str, Any] | None = None,
+    baseline_cross: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Analyze a capture. ``start_ts`` is the absolute time of beacon t=0.
 
     ``reference`` (``{"luma", "fps", "tiles", "grid"}``: luma fingerprint of
     the original content) enables the informed, content-compensated decoding.
     ``baseline`` (from :func:`beacon.baseline.build_baseline`: averaged sensor
-    trace of reference passes) enables the measured-baseline decoding.
+    trace of reference passes) enables the measured-baseline decoding, and
+    ``baseline_cross`` (passes recorded in ANOTHER setup) the same decoding
+    reported as ``measured_cross``.
     """
     t = np.asarray(t, dtype=float)
     x = np.asarray(x, dtype=float)
@@ -194,13 +197,14 @@ def analyze_capture(
             result["informed"] = {"error": str(exc)}
 
     # ---- measured baseline (reference passes of the same setup subtracted)
-    if baseline is not None and baseline.get("lux") is not None and len(baseline["lux"]):
-        from beacon.baseline import measured_decode
+    for key, base in (("measured", baseline), ("measured_cross", baseline_cross)):
+        if base is not None and base.get("lux") is not None and len(base["lux"]):
+            from beacon.baseline import measured_decode
 
-        try:
-            result["measured"] = measured_decode(t, x, cfg, baseline, beacon_id, start_ts)
-        except Exception as exc:  # never lose the other analyses
-            result["measured"] = {"error": str(exc)}
+            try:
+                result[key] = measured_decode(t, x, cfg, base, beacon_id, start_ts)
+            except Exception as exc:  # never lose the other analyses
+                result[key] = {"error": str(exc)}
 
     # ---- calibration (sensor response)
     cal: dict[str, Any] = {}
@@ -240,7 +244,7 @@ def _combined(frames, cfg, beacon_id):
 def _outcome(res: dict[str, Any], cfg: BeaconConfig) -> dict[str, Any]:
     """Flat, table-friendly summary of an analysis."""
     out: dict[str, Any] = {}
-    for method in ("known_start", "lock", "informed", "measured"):
+    for method in ("known_start", "lock", "informed", "measured", "measured_cross"):
         block = res.get(method) or {}
         frames = block.get("frames") or []
         best = block.get("combined") or (frames[0] if frames else None)
@@ -270,18 +274,19 @@ def _outcome(res: dict[str, Any], cfg: BeaconConfig) -> dict[str, Any]:
         })
     elif inf:
         out["informed"]["error"] = inf.get("error")
-    mea = res.get("measured") or {}
-    if mea and "error" not in mea:
-        fit = mea.get("fit") or {}
-        al = mea.get("alignment") or {}
-        out["measured"].update({
-            "n_passes": fit.get("n_passes"),
-            "r2": al.get("r2"),
-            "residual_pct": fit.get("residual_pct"),
-            "recovered_amplitude_pct": fit.get("recovered_amplitude_pct"),
-            "shift_vs_start_s": al.get("shift_vs_start_s"),
-        })
-    elif mea:
-        out["measured"]["error"] = mea.get("error")
+    for method in ("measured", "measured_cross"):
+        mea = res.get(method) or {}
+        if mea and "error" not in mea:
+            fit = mea.get("fit") or {}
+            al = mea.get("alignment") or {}
+            out[method].update({
+                "n_passes": fit.get("n_passes"),
+                "r2": al.get("r2"),
+                "residual_pct": fit.get("residual_pct"),
+                "recovered_amplitude_pct": fit.get("recovered_amplitude_pct"),
+                "shift_vs_start_s": al.get("shift_vs_start_s"),
+            })
+        elif mea:
+            out[method]["error"] = mea.get("error")
     out["locks_found"] = len((res.get("lock") or {}).get("locks") or [])
     return out

@@ -68,6 +68,7 @@ class CampaignRequest(BaseModel):
     fixed_conditions: dict[str, Any] = Field(default_factory=dict)
     description: str = ""
     baseline_passes: int = 0  # reference passes per content + setup (measured baseline)
+    baseline_setup: dict[str, Any] = Field(default_factory=dict)  # cross-setup reference
 
 
 class AnalyzeRequest(BaseModel):
@@ -226,7 +227,8 @@ def create_beacon_router(lab: BeaconLab) -> APIRouter:
             return lab.create_campaign(req.name, req.base_params, req.sweep, req.trials_per_point,
                                        req.beacon_ids, req.random_ids, req.conditions,
                                        req.condition_sweep, req.fixed_conditions,
-                                       req.description, req.baseline_passes)
+                                       req.description, req.baseline_passes,
+                                       req.baseline_setup)
         except Exception as exc:
             raise _bad(exc) from exc
 

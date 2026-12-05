@@ -412,6 +412,13 @@
           <div>
             <div class="lab-subtitle">Ready-made experiments (gray video, FSK default, ID 228) — click, wait for the renders, then ▶ Run</div>
             <div class="exp-presets" id="k-presets"></div>
+            <div class="lab-subtitle">Batch — create the checked experiments at once, then run them back to back (one fullscreen session, setup prompts only)</div>
+            <div class="batch-list" id="k-batch-list"></div>
+            <div class="lab-row">
+              <button type="button" id="k-batch-create" class="btn-primary">📦 Create batch &amp; queue renders</button>
+              <button type="button" id="k-batch-run" class="btn-success" disabled>▶ Run batch</button>
+              <span class="muted" id="k-batch-info"></span>
+            </div>
             <div class="lab-subtitle">New campaign — base parameters = the Build tab</div>
             <div class="lab-row wrap">
               <label class="grow">Name <input type="text" id="k-name" placeholder="e.g. amplitude sweep gray vs bbb"></label>

@@ -39,3 +39,26 @@
 Priorité la plus rentable tout de suite : **lancer E8** (répond d'un coup à
 A2, A3 et à la question LOCK-vs-sync), puis **coder A1** (baseline mesurée)
 qui attaque directement le maillon faible identifié dans E7.
+
+## Batch de campagnes (Beacon Lab → Campaigns → Batch)
+
+Depuis le 2026-12-05, on ne teste plus que **sur vraie vidéo**, avec le meilleur
+pipeline : chaque essai est décodé en aveugle (known start + LOCK), video-aware
+(content-sync + empreinte par tuiles) et avec la **baseline mesurée**, à la
+fois celle de son propre setup et celle du **setup de référence** de
+l'expérience (*cross-setup* : une baseline enregistrée ailleurs marche-t-elle
+encore ?). Les passes de baseline sont enregistrées automatiquement par le
+runner (setup de référence d'abord, puis chaque setup).
+
+| Preset | Couvre | Plan | Baseline (réf.) |
+|---|---|---|---|
+| E7b | B3 | tous les clips réels × 3/6 % × 5 cm, n = 10 | 1 passe / clip |
+| E9 | B4 + A1 | 3 % × 5/35/55 cm × lampe off/on, n = 3 | 5 cm lampe off |
+| E10 | A6 + A3 | 8-FSK rapide × 3/6/10 % × 35/55/75 cm, n = 5 | 35 cm |
+| E11 | A5 + A6 | 8-FSK rapide 6 % × 1 vs 3 répétitions × 55/75 cm, n = 5 | 55 cm |
+
+« 📦 Create batch » crée les campagnes cochées (ou reprend celles qui ne sont
+pas finies), « ▶ Run batch » les enchaîne dans une seule session plein écran.
+Hors batch : B2 (E6 lampe OFF, vidéo grise) n'est plus prioritaire, B5
+(perception) ne se mesure pas au téléphone. E8 n'est dans aucun résultat
+trouvé (ni le repo ni la copie locale) : à confirmer avant de l'ajouter.

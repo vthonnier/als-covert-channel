@@ -1044,3 +1044,5 @@ button.link { background: none; border: none; color: var(--accent); padding: 0 4
   border-radius: 8px; padding: 8px 10px; font-family: var(--font-mono); font-size: 13px; width: 100%;
 }
 .control-item input[type="number"]:disabled { opacity: 0.5; }
+.batch-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.batch-item { display: flex; align-items: center; gap: 6px; font-size: 0.9em; }
