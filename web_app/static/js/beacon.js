@@ -380,18 +380,21 @@
     };
   }
 
-  async function runOneTrial(video, extra = {}) {
+  // variant 'reference' = baseline pass: the same content without the beacon,
+  // recorded with the same setup and subtracted from the beacon trials (A1)
+  async function runOneTrial(video, extra = {}, variant = 'beacon') {
     const settle = Math.max(0, parseFloat($('k-settle').value) || 0);
-    activeTrial = await api('/api/beacon/trials', { method: 'POST', body: { video_id: video.video_id, conditions: conditions(), ...extra } });
+    activeTrial = await api('/api/beacon/trials', { method: 'POST', body: { video_id: video.video_id, conditions: conditions(), ...extra, variant } });
     $('t-stop').disabled = false;
     $('mon-trial').textContent = activeTrial.trial_id;
-    await loadFsVideo(video, 'beacon');
+    await loadFsVideo(video, variant);
     fs.video.pause();
     fs.video.currentTime = 0;
-    showHud(`Settling ${settle}s · ID ${video.beacon_id} · ${video.video_id}`);
+    const what = variant === 'reference' ? 'baseline pass (no beacon)' : `ID ${video.beacon_id}`;
+    showHud(`Settling ${settle}s · ${what} · ${video.video_id}`);
     await sleep(settle * 1000);
     if (stopRequested) return finishTrial(true);
-    showHud(`Playing · ID ${video.beacon_id}`);
+    showHud(`Playing · ${what}`);
     await fs.video.play().catch((e) => console.warn(e));
     const reason = await waitEnded((video.video.duration_s || 120) + 20);
     if (reason !== 'ended') return finishTrial(true);
@@ -409,8 +412,11 @@
     try {
       const res = await api(`/api/beacon/trials/${id}/stop`, { method: 'POST', body: { aborted } });
       const row = res.row;
-      const msg = aborted ? `Trial ${id} aborted` :
-        `Trial saved · expected ${row.expected_id} · known-start ${fmt(row.known_id)} ${row.known_correct ? '✓' : '✗'} · LOCK ${fmt(row.lock_id)} ${row.lock_correct ? '✓' : '✗'} · live ${fmt(row.live_id)}`;
+      const measured = row.measured_id !== null && row.measured_id !== undefined
+        ? ` · measured ${fmt(row.measured_id)} ${row.measured_correct ? '✓' : '✗'}` : '';
+      const msg = aborted ? `Trial ${id} aborted` : row.variant === 'reference'
+        ? `Baseline pass saved (${row.n_samples} samples) · used by the beacon trials of this content + setup`
+        : `Trial saved · expected ${row.expected_id} · known-start ${fmt(row.known_id)} ${row.known_correct ? '✓' : '✗'} · LOCK ${fmt(row.lock_id)} ${row.lock_correct ? '✓' : '✗'} · live ${fmt(row.live_id)}${measured}`;
       $('t-status').textContent = msg;
       showHud(msg);
       return res;
@@ -420,13 +426,14 @@
     }
   }
 
-  async function runSingleTrial() {
+  async function runSingleTrial(variant = 'beacon') {
     if (!currentVideo) return alert('Load a video first (table on the left)');
     if (campaignRunning) return;
+    if (variant === 'reference' && !currentVideo.reference_url) return alert('This video has no reference render (enable build_reference and render again)');
     stopRequested = false;
     openFs();
     try {
-      await runOneTrial(currentVideo);
+      await runOneTrial(currentVideo, {}, variant);
     } catch (err) {
       alert(`Trial error: ${err.message}`);
     }
@@ -542,6 +549,8 @@
   // decoding needs the reference luminance, so build_reference stays on).
   const FAST_BASE = { ...PRESETS.fsk_fast, source: '__gray__', gray_level: 160, beacon_id: 228 };
   const VIDEO_BASE = { ...PRESETS.fsk_default, amplitude_pct: 3, source: '__gray__', gray_level: 160, beacon_id: 228, build_reference: true };
+  // fast 8-FSK on real footage (the source is set to a real clip at creation)
+  const FAST_REAL = { ...FAST_BASE, amplitude_pct: 6, build_reference: true };
   const EXPERIMENTS = [
     { id: 'E0', name: 'E0 sanity check', desc: '1 trial at 2 cm. Must decode before anything else.',
       sweep: {}, csweep: { distance_cm: [2] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 1 },
@@ -564,6 +573,27 @@
     { id: 'E8', name: 'E8 real video: LOCK vs content-sync over distance', base: VIDEO_BASE, realSource: true,
       desc: 'Real footage swept in distance: blind LOCK (added tone preamble) vs video-aware content-sync (correlate the known luminance, no added signal). Shows the content sync still finds the frame where the LOCK fails. Amplitude 3/6/10 % (3 % is stealthy; higher = visible upper bound). Compares all 3 decoders (known / LOCK / content-aware) per trial.',
       sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
+    // ---- batch of 2026-12 (docs/NEXT_STEPS.md): real footage only, best pipeline.
+    // Every trial is decoded blind (known start + LOCK), video-aware (content sync,
+    // tile footprint) and with the measured baseline, both from its own setup and
+    // from the experiment's REFERENCE setup (cross-setup: does a baseline recorded
+    // elsewhere still work?). Baseline passes are recorded by the runner itself.
+    { id: 'E7b', name: 'E7b real video extended', base: VIDEO_BASE, dynamicSource: true, realOnly: true, estSources: 3,
+      baselinePasses: 1, batch: true,
+      desc: 'B3. E7 with n = 10 per point, every real clip in experiments/videos/ (no gray), amplitude 3 % (as E7) and 6 %, 5 cm, lamp off. One baseline pass per clip.',
+      sweep: { amplitude_pct: [3, 6] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 10 },
+    { id: 'E9', name: 'E9 measured baseline across setups', base: VIDEO_BASE, realSource: true, baselinePasses: 1,
+      baselineSetup: { distance_cm: 5, room_light: 'off' }, batch: true,
+      desc: 'B4 + A1. Real clip at 3 %, 5/35/55 cm × lamp off/on. Baseline passes in the REFERENCE setup (5 cm, lamp off) and in each tested setup: every trial is decoded with the theoretical model, its own setup baseline and the reference setup baseline (cross-setup). Does a baseline survive a change of distance / lighting?',
+      sweep: { amplitude_pct: [3] }, csweep: { distance_cm: [5, 35, 55], room_light: ['off', 'on'] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 3 },
+    { id: 'E10', name: 'E10 fast ID on real video × amplitude', base: FAST_REAL, realSource: true, baselinePasses: 1,
+      baselineSetup: { distance_cm: 35 }, batch: true,
+      desc: 'A6 + A3. Fast 8-FSK (28 s) on a real clip at 3/6/10 %, 35/55/75 cm, lamp off, 5 trials/point, baselines in each setup + reference setup 35 cm. Does a stronger beacon bring back the range E6 lost beyond 35 cm, on real footage?',
+      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 5 },
+    { id: 'E11', name: 'E11 fast ID on real video × repetitions', base: FAST_REAL, realSource: true, baselinePasses: 1,
+      baselineSetup: { distance_cm: 55 }, batch: true,
+      desc: 'A5 + A6. Fast 8-FSK on a real clip at 6 %, frame sent once vs 3 times (soft-combined), 55/75 cm, lamp off, 5 trials/point: time traded for range.',
+      sweep: { repeats: [1, 3] }, csweep: { distance_cm: [55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 5 },
   ];
   const TRIAL_OVERHEAD_S = 8; // settle + tail + save
 
@@ -585,8 +615,13 @@
   function expMinutes(e) {
     const n = (o) => Object.values(o).reduce((acc, v) => acc * v.length, 1);
     const points = n(e.sweep) * (e.dynamicSource ? (e.estSources || 2) : 1);
-    const frame = frameSeconds(e.base);
-    return Math.round((points * n(e.csweep) * e.n * (frame + TRIAL_OVERHEAD_S)) / 60);
+    const reps = e.sweep.repeats ? e.sweep.repeats.reduce((a, b) => a + b, 0) / e.sweep.repeats.length
+      : ((e.base || {}).repeats || 1);
+    const frame = frameSeconds(e.base) * reps;
+    // baseline passes: one set per content (= per source) and setup
+    const sources = e.dynamicSource ? (e.estSources || 2) : 1;
+    const passes = (e.baselinePasses || 0) * sources * n(e.csweep);
+    return Math.round(((points * n(e.csweep) * e.n + passes) * (frame + TRIAL_OVERHEAD_S)) / 60);
   }
 
   function renderExperimentButtons() {
@@ -595,13 +630,16 @@
     $('k-presets').querySelectorAll('[data-exp]').forEach((b) => b.addEventListener('click', () => createExperiment(b.dataset.exp)));
   }
 
-  async function createExperiment(id) {
+  // batch = true: no dialog; resumes an unfinished campaign of the same experiment,
+  // returns the campaign id, or throws with the reason it cannot be created
+  async function createExperiment(id, batch = false) {
     const e = EXPERIMENTS.find((x) => x.id === id);
     // an unfinished campaign of this experiment exists: resume it instead of starting over
     let existing = [];
     try { existing = (await api('/api/beacon/campaigns')).campaigns; } catch { /* none */ }
     const open = existing.filter((c) => c.name.startsWith(`${e.name} · `) && c.trials_done < c.trials_total)
       .sort((a, b) => b.trials_done - a.trials_done)[0];
+    if (open && batch) return open.campaign_id;
     if (open && confirm(`"${open.name}" is unfinished (${open.trials_done}/${open.trials_total} trials).\n\nOK = resume it (then ▶ Run campaign)\nCancel = create a new campaign from zero`)) {
       selectedCampaign = open.campaign_id;
       await loadCampaigns();
@@ -619,26 +657,98 @@
       const clips = sources.filter((s) => s.kind === 'file' && !s.name.startsWith('beacon_')
         && (!(s.duration > 0) || s.duration >= frame + 1)).map((s) => s.id);
       if (!clips.length) {
+        if (batch) throw new Error(`no usable clip in experiments/videos/ (needs ≥ ${Math.round(frame)} s)`);
         alert('No usable source video found.\n\nDrop a real clip at least '
           + `${Math.round(frame)} s long into experiments/videos/, then click ${e.id} again.`);
         return;
       }
-      if (e.dynamicSource) sweep.source = ['__gray__', ...clips]; // gray = baseline (no content)
+      // gray = flat-content control; realOnly experiments skip it
+      if (e.dynamicSource) sweep.source = e.realOnly ? clips : ['__gray__', ...clips];
       else base = { ...base, source: clips[0] }; // realSource: one fixed clip, sweep conditions
     }
-    if (!confirm(`Create "${e.name}" (≈ ${expMinutes(e)} min of playback)?\n\nBefore running: display auto-brightness off, brightness ${$('c-brightness').value} %, Display / Phone / Ambient / Screen diagonal filled in the Player & Trials tab.`)) return;
+    if (!batch && !confirm(`Create "${e.name}" (≈ ${expMinutes(e)} min of playback)?\n\nBefore running: display auto-brightness off, brightness ${$('c-brightness').value} %, Display / Phone / Ambient / Screen diagonal filled in the Player & Trials tab.`)) return;
     try {
       const camp = await api('/api/beacon/campaigns', { method: 'POST', body: {
         name: `${e.name} · ${new Date().toLocaleString([], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`, description: e.desc,
         base_params: base, sweep, trials_per_point: e.n, conditions: conditions(),
-        condition_sweep: e.csweep, fixed_conditions: e.fixed,
+        condition_sweep: e.csweep, fixed_conditions: e.fixed, baseline_passes: e.baselinePasses || 0,
+        baseline_setup: e.baselineSetup || {},
       } });
+      if (batch) return camp.campaign_id;
       selectedCampaign = camp.campaign_id;
       await loadCampaigns();
       pollJobs();
       $('k-status').textContent = `${e.name} created: wait for "ready", then ▶ Run campaign`;
     } catch (err) {
+      if (batch) throw err;
       alert(`Campaign error: ${err.message}`);
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------------ batch
+  // Create every checked experiment at once (renders queued), then run them back
+  // to back in one fullscreen session: the operator only answers setup prompts.
+  function renderBatch() {
+    const saved = store.get('lab.batch.sel', null);
+    $('k-batch-list').innerHTML = EXPERIMENTS.filter((e) => e.batch).map((e) => `<label class="batch-item">
+      <input type="checkbox" data-batch="${e.id}" ${!saved || saved.includes(e.id) ? 'checked' : ''}> ${esc(e.name)} · ≈ ${expMinutes(e)} min</label>`).join('');
+    const update = () => {
+      const sel = [...document.querySelectorAll('[data-batch]:checked')].map((c) => c.dataset.batch);
+      store.set('lab.batch.sel', sel);
+      const total = EXPERIMENTS.filter((e) => sel.includes(e.id)).reduce((a, e) => a + expMinutes(e), 0);
+      $('k-batch-info').textContent = `${sel.length} experiments · ≈ ${Math.round(total / 6) / 10} h of playback`;
+    };
+    document.querySelectorAll('[data-batch]').forEach((c) => c.addEventListener('change', update));
+    update();
+  }
+
+  async function createBatch() {
+    const sel = store.get('lab.batch.sel', []);
+    if (!sel.length) return alert('Select at least one experiment');
+    if (!confirm(`Create ${sel.length} campaigns and queue their renders?\n\nUnfinished campaigns of the same experiments are resumed, not duplicated.`)) return;
+    const ids = [];
+    const skipped = [];
+    for (const id of sel) {
+      $('k-batch-info').textContent = `Creating ${id}…`;
+      try {
+        const cid = await createExperiment(id, true);
+        if (cid) ids.push(cid);
+      } catch (err) { skipped.push(`${id}: ${err.message}`); }
+    }
+    store.set('lab.batch.ids', ids);
+    await loadCampaigns();
+    pollJobs();
+    $('k-batch-info').textContent = `${ids.length} campaigns ready to run (renders in progress)${skipped.length ? ` · skipped ${skipped.join(' · ')}` : ''}`;
+    $('k-batch-run').disabled = !ids.length;
+  }
+
+  async function runBatch() {
+    const ids = store.get('lab.batch.ids', []);
+    if (!ids.length || campaignRunning) return;
+    campaignRunning = true;
+    stopRequested = false;
+    $('k-run').disabled = true;
+    $('k-batch-run').disabled = true;
+    $('k-stop').disabled = false;
+    openFs();
+    try {
+      for (let i = 0; i < ids.length && !stopRequested; i++) {
+        selectedCampaign = ids[i];
+        $('k-batch-info').textContent = `Batch ${i + 1}/${ids.length}`;
+        await campaignLoop(ids[i], `batch ${i + 1}/${ids.length} · `);
+      }
+      if (!stopRequested) { $('k-batch-info').textContent = 'Batch complete'; showHud('Batch complete'); }
+    } catch (err) {
+      alert(`Batch error: ${err.message}`);
+    } finally {
+      if (activeTrial) await finishTrial(true);
+      campaignRunning = false;
+      $('k-stop').disabled = true;
+      $('k-batch-run').disabled = false;
+      closeFs();
+      showCampaign(selectedCampaign);
+      loadResults();
     }
   }
 
@@ -734,6 +844,7 @@
       beacon_ids: idsMode === 'list' ? $('k-idlist').value.split(/[,; ]+/).filter(Boolean).map(Number) : null,
       conditions: conditions(),
       condition_sweep: getCondSweep(),
+      baseline_passes: parseInt($('k-baseline').value, 10) || 0,
     };
     try {
       const camp = await api('/api/beacon/campaigns', { method: 'POST', body });
@@ -788,6 +899,51 @@
     $('k-status').textContent = campaignRunning ? $('k-status').textContent : `≈ ${Math.round(remaining / 60)} min of playback remaining`;
   }
 
+  // Play one campaign to the end (or until Stop). The fullscreen player must be open.
+  async function campaignLoop(campaignId, prefix = '') {
+    let lastSetup = null;
+    let lastValues = null;
+    let camp = null;
+    try { camp = await api(`/api/beacon/campaigns/${campaignId}`); } catch { /* keep going */ }
+    const fixed = (camp && camp.fixed_conditions) || {};
+    const nSetups = camp ? new Set(camp.points.map((pt) => pt.setup ?? 0)).size : 1;
+    while (!stopRequested) {
+      const next = await api(`/api/beacon/campaigns/${campaignId}/next`);
+      if (next.done) { $('k-status').textContent = `${prefix}Campaign complete`; showHud(`${prefix}Campaign complete`); break; }
+      if (!next.point) { showHud(`${prefix}Waiting for renders…`); $('k-status').textContent = 'Waiting for renders…'; await sleep(3000); continue; }
+      const p = next.point;
+      const label = Object.entries(p.values).map(([k, v]) => `${k}=${v}`).join(' ');
+      const baseline = next.baseline_needed > 0;
+      $('k-status').textContent = baseline
+        ? `${prefix}Baseline pass (no beacon) for point #${p.index} (${label}), ${next.baseline_needed} left`
+        : `${prefix}Running point #${p.index} (${label}), trial ${p.trials_done + 1}`;
+      // a baseline pass may be asked in the campaign's REFERENCE setup (cross-setup test)
+      const setup = baseline && next.baseline_conditions ? next.baseline_conditions : { ...fixed, ...(p.conditions || {}) };
+      if (Object.keys(setup).length && JSON.stringify(setup) !== lastSetup) {
+        // show the video's first frame so the phone can be positioned on the real screen
+        await loadFsVideo(next.video, 'beacon');
+        fs.video.pause();
+        const changed = lastValues ? Object.keys(setup).filter((k) => setup[k] !== lastValues[k]) : Object.keys(setup);
+        const title = `${prefix}${camp ? camp.name : 'Campaign'} · ${baseline ? 'baseline pass (no beacon)' : `setup ${(p.setup ?? 0) + 1}/${nSetups}`}`;
+        if (!(await askSetup({ ...conditions(), ...setup }, { changed, title }))) { stopRequested = true; break; }
+        lastSetup = JSON.stringify(setup);
+        lastValues = setup;
+      }
+      if (baseline) {
+        // measured baseline: reference pass of this content + setup (not a campaign trial)
+        await runOneTrial(next.video, { campaign_id: campaignId, conditions: { ...conditions(), ...setup } }, 'reference');
+        await sleep(1500);
+        continue;
+      }
+      await runOneTrial(next.video, {
+        campaign_id: campaignId, point: p.values, point_index: p.index,
+        conditions: { ...conditions(), ...setup },
+      });
+      showCampaign(campaignId);
+      await sleep(1500);
+    }
+  }
+
   async function runCampaign() {
     if (!selectedCampaign || campaignRunning) return;
     campaignRunning = true;
@@ -795,38 +951,8 @@
     $('k-run').disabled = true;
     $('k-stop').disabled = false;
     openFs();
-    let lastSetup = null;
-    let lastValues = null;
-    let camp = null;
-    try { camp = await api(`/api/beacon/campaigns/${selectedCampaign}`); } catch { /* keep going */ }
-    const fixed = (camp && camp.fixed_conditions) || {};
-    const nSetups = camp ? new Set(camp.points.map((pt) => pt.setup ?? 0)).size : 1;
     try {
-      while (!stopRequested) {
-        const next = await api(`/api/beacon/campaigns/${selectedCampaign}/next`);
-        if (next.done) { $('k-status').textContent = 'Campaign complete'; showHud('Campaign complete'); break; }
-        if (!next.point) { showHud('Waiting for renders…'); $('k-status').textContent = 'Waiting for renders…'; await sleep(3000); continue; }
-        const p = next.point;
-        const label = Object.entries(p.values).map(([k, v]) => `${k}=${v}`).join(' ');
-        $('k-status').textContent = `Running point #${p.index} (${label}), trial ${p.trials_done + 1}`;
-        const setup = { ...fixed, ...(p.conditions || {}) };
-        if (Object.keys(setup).length && JSON.stringify(setup) !== lastSetup) {
-          // show the video's first frame so the phone can be positioned on the real screen
-          await loadFsVideo(next.video, 'beacon');
-          fs.video.pause();
-          const changed = lastValues ? Object.keys(setup).filter((k) => setup[k] !== lastValues[k]) : Object.keys(setup);
-          const title = `${camp ? camp.name : 'Campaign'} · setup ${(p.setup ?? 0) + 1}/${nSetups}`;
-          if (!(await askSetup({ ...conditions(), ...setup }, { changed, title }))) break;
-          lastSetup = JSON.stringify(setup);
-          lastValues = setup;
-        }
-        await runOneTrial(next.video, {
-          campaign_id: selectedCampaign, point: p.values, point_index: p.index,
-          conditions: { ...conditions(), ...setup },
-        });
-        showCampaign(selectedCampaign);
-        await sleep(1500);
-      }
+      await campaignLoop(selectedCampaign);
     } catch (err) {
       alert(`Campaign error: ${err.message}`);
     } finally {
@@ -896,8 +1022,8 @@
   }
 
   function renderAggTable(agg) {
-    const keys = ['n', 'known_success', 'lock_success', 'live_success', 'informed_success', 'lock_detect',
-      'informed_residual_pct', 'known_unit_error_rate', 'known_min_ratio', 'lock_min_ratio', 'snr_db', 'signal_lux', 'lux_mean', 'lux_per_pct', 'noise_lux', 'latency_s', 'realized_amplitude_pct', 'content_interference'];
+    const keys = ['n', 'known_success', 'lock_success', 'live_success', 'informed_success', 'measured_success', 'lock_detect',
+      'informed_residual_pct', 'measured_residual_pct', 'known_unit_error_rate', 'known_min_ratio', 'lock_min_ratio', 'snr_db', 'signal_lux', 'lux_mean', 'lux_per_pct', 'noise_lux', 'latency_s', 'realized_amplitude_pct', 'content_interference'];
     $('r-agg').innerHTML = `<thead><tr>${agg.series ? `<th>${esc(agg.series)}</th>` : ''}<th>${esc(agg.x)}</th>${keys.map((k) => `<th>${k.replace(/_/g, ' ')}</th>`).join('')}</tr></thead><tbody>${
       agg.points.map((p) => `<tr>${agg.series ? `<td>${esc(p.series)}</td>` : ''}<td>${esc(p.x)}</td>${keys.map((k) => `<td>${fmt(p[k], 3)}</td>`).join('')}</tr>`).join('')
       || `<tr><td colspan="${keys.length + 2}" class="muted">No completed trial yet</td></tr>`}</tbody>`;
@@ -909,15 +1035,16 @@
     const camp = $('r-campaign').value;
     if (camp) rows = rows.filter((r) => r.campaign_id === camp);
     $('r-trials').innerHTML = `<thead><tr><th>time</th><th>status</th><th>input</th><th>video</th><th>amp %</th><th>exp</th>
-      <th>known</th><th>LOCK</th><th>live</th><th title="content-compensated (informed) decoding">informed</th><th>margin</th><th>lux/%</th><th>noise</th><th>latency</th><th></th></tr></thead><tbody>${
+      <th>known</th><th>LOCK</th><th>live</th><th title="content-compensated (informed) decoding">informed</th><th title="measured baseline subtracted (A1); 📏 = baseline pass">measured</th><th>margin</th><th>lux/%</th><th>noise</th><th>latency</th><th></th></tr></thead><tbody>${
       rows.slice(0, 300).map((r) => `<tr>
         <td>${r.created ? new Date(r.created * 1000).toLocaleString() : '--'}</td><td>${esc(r.status)}</td><td>${esc(r.input_source)}</td>
         <td><code title="${esc(r.video_id)}">${esc((r.video_id || '').slice(0, 22))}</code></td><td>${fmt(r.amplitude_pct, 2)}</td><td>${fmt(r.expected_id)}</td>
         <td>${fmt(r.known_id)} ${tick(r.known_correct)}</td><td>${fmt(r.lock_id)} ${tick(r.lock_correct)}</td><td>${fmt(r.live_id)} ${tick(r.live_correct)}</td><td title="${esc(r.informed_model || '')} · residual ${fmt(r.informed_residual_pct, 2)} %">${fmt(r.informed_id)} ${tick(r.informed_correct)}</td>
+        <td title="${r.variant === 'reference' ? 'baseline pass (video without beacon)' : `${fmt(r.baseline_passes)} pass(es) · residual ${fmt(r.measured_residual_pct, 2)} %`}">${r.variant === 'reference' ? '📏' : `${fmt(r.measured_id)} ${tick(r.measured_correct)}`}</td>
         <td>${fmt(r.known_min_ratio, 2)}</td><td>${fmt(r.lux_per_pct, 3)}</td><td>${fmt(r.noise_lux, 3)}</td><td>${fmt(r.latency_s, 3)}</td>
         <td class="actions"><button type="button" data-detail="${esc(r.trial_id)}">ⓘ</button><a href="/api/beacon/trials/${encodeURIComponent(r.trial_id)}/samples.csv">CSV</a>
           <button type="button" data-rean="${esc(r.trial_id)}" title="Re-run offline analysis">↻</button><button type="button" class="btn-danger" data-delt="${esc(r.trial_id)}">🗑</button></td></tr>`).join('')
-      || '<tr><td colspan="15" class="muted">No trial yet</td></tr>'}</tbody>`;
+      || '<tr><td colspan="16" class="muted">No trial yet</td></tr>'}</tbody>`;
     const t = $('r-trials');
     t.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', async () => {
       const rec = await api(`/api/beacon/trials/${encodeURIComponent(b.dataset.detail)}`);
@@ -1045,12 +1172,17 @@
       await loadFsVideo(currentVideo, $('p-variant').value === 'reference' && currentVideo.reference_url ? 'reference' : 'beacon');
       fs.video.play().catch(() => {});
     });
-    $('t-run').addEventListener('click', runSingleTrial);
+    $('t-run').addEventListener('click', () => runSingleTrial('beacon'));
+    $('t-baseline').addEventListener('click', () => runSingleTrial('reference'));
     $('t-stop').addEventListener('click', () => { stopRequested = true; });
 
     $('k-add-sweep').addEventListener('click', () => { addSweepRow('amplitude_pct', ''); saveSweeps(); });
     $('k-add-csweep').addEventListener('click', () => { addCondSweepRow('distance_cm', ''); saveCondSweeps(); });
     renderExperimentButtons();
+    renderBatch();
+    $('k-batch-create').addEventListener('click', createBatch);
+    $('k-batch-run').addEventListener('click', runBatch);
+    $('k-batch-run').disabled = !store.get('lab.batch.ids', []).length;
     renderCondSweepRows();
     $('k-n').addEventListener('change', updateGridInfo);
     $('k-ids').addEventListener('change', (e) => { $('k-idlist-wrap').style.display = e.target.value === 'list' ? '' : 'none'; });

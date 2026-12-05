@@ -193,10 +193,10 @@ PARAMS = {"scheme": "fsk", "amplitude_pct": 2.0, "slot_s": 6.0, "margin_s": 0.5,
           "preset": "ultrafast", "source": "__gray__"}
 
 
-def _play_trial(lab, video_id, point=None, campaign_id=None):
+def _play_trial(lab, video_id, point=None, campaign_id=None, variant="beacon"):
     """Simulate one fullscreen playback with mock sensor samples."""
-    trial = lab.start_trial(video_id, {"distance_cm": 3}, campaign_id, point)
-    lab.report_playback(video_id, "playing", 0.0)
+    trial = lab.start_trial(video_id, {"distance_cm": 3}, campaign_id, point, variant=variant)
+    lab.report_playback(video_id, "playing", 0.0, variant)
     t0 = lab.playback["t0"]
     meta = lab.get_video(video_id)
     ts = t0 - 1.0
@@ -205,7 +205,7 @@ def _play_trial(lab, video_id, point=None, campaign_id=None):
         lux = lab.mock_screen_lux(ts)
         lab.bridge.record_sample(ts, lux if lux is not None else 180.0, int(ts * 1000))
         ts += rng.uniform(0.16, 0.20)
-    lab.report_playback(video_id, "ended", meta["video"]["duration_s"])
+    lab.report_playback(video_id, "ended", meta["video"]["duration_s"], variant)
     return lab.stop_trial(trial["trial_id"])
 
 
@@ -473,3 +473,167 @@ def test_informed_flat_content_falls_back_to_normalized():
     res = informed_decode(t, x, cfg, np.full(400, 0.35), 15.0, 5, start_ts=1000.0)
     assert res["fit"]["model"] == "flat"
     assert res["frames"][0]["correct"] is True
+
+
+# ------------------------------------------------ measured baseline (A1)
+
+
+def _real_sensor(tiles, g, fps, t0, seed, lat=0.3):
+    """A sensor the theoretical model gets wrong: local footprint (phone close
+    to the screen) and a compressive response (capture gamma, nonlinearity)."""
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:5, 0:8]
+    fp = np.exp(-((yy - 3) ** 2 + (xx - 2) ** 2) / 2.0)
+    fp /= fp.sum()
+    light = (tiles * (1 + g[:, None])) @ fp.ravel()
+    n = light.size
+    t = t0 - 3 + np.cumsum(rng.uniform(0.16, 0.20, int((n / fps + 6) / 0.18)))
+    sm = np.convolve(light, np.ones(3) / 3, "full")[:n]
+    idx = np.clip(((t - t0 - lat) * fps).astype(int), 0, n - 1)
+    seen = np.where(t - t0 - lat >= 0, sm[idx], light[0])
+    return t, np.round(5 + 600 * seen ** 0.75 + rng.normal(0, 0.5, t.size))
+
+
+def test_measured_baseline_beats_theoretical_model():
+    from beacon.baseline import build_baseline, measured_decode
+    from beacon.informed import informed_decode
+
+    cfg = BeaconConfig.from_dict({**SHORT, "amplitude": 0.01, "repeats": 2})
+    fps = 15.0
+    n = int(cfg.total_s * fps)
+    tiles = _scene(n, fps, seed=4)
+    orig = tiles.mean(axis=1)
+    g = cfg.waveform(np.arange(n) / fps, 9)
+    # two reference passes (no beacon) of the same setup, at other times
+    passes = [(*_real_sensor(tiles, np.zeros(n), fps, t0, seed), t0)
+              for t0, seed in ((500.0, 11), (700.0, 12))]
+    base = build_baseline(passes, orig, fps, tiles)
+    assert base["n_passes"] == 2
+    assert base["latency_s"] == pytest.approx(0.37, abs=0.08)
+    t, x = _real_sensor(tiles, g, fps, 1000.0, seed=13)
+    mea = measured_decode(t, x, cfg, base, 9, start_ts=1000.0)
+    inf = informed_decode(t, x, cfg, orig, fps, 9, start_ts=1000.0)
+    assert mea["alignment"]["shift_vs_start_s"] == pytest.approx(0.0, abs=0.05)
+    assert all(f["correct"] for f in mea["frames"]) and len(mea["frames"]) == 2
+    # the measured trace removes what the full-frame model misses
+    assert mea["fit"]["residual_pct"] < 0.5 * inf["fit"]["residual_pct"]
+    assert mea["frames"][0]["min_ratio"] > inf["frames"][0]["min_ratio"]
+    # unknown start: the baseline itself synchronizes the capture
+    auto = measured_decode(t, x, cfg, base, 9, start_ts=None)
+    assert auto["alignment"]["shift_ts"] == pytest.approx(1000.0, abs=0.05)
+    assert auto["frames"][0]["beacon_id"] == 9
+
+
+def test_analyze_capture_reports_measured_method():
+    from beacon.baseline import build_baseline
+
+    cfg = BeaconConfig.from_dict(SHORT)
+    tb, xb = simulate(BeaconConfig.from_dict({**SHORT, "amplitude": 0.0}), 5, t0=500.0, seed=3)
+    base = build_baseline([(tb, xb, 500.0)])
+    t, x = simulate(cfg, 5)
+    out = analyze_capture(t, x, cfg, 5, start_ts=1000.0, baseline=base)["outcome"]
+    assert out["measured"]["correct"] is True
+    assert out["measured"]["n_passes"] == 1
+
+
+def test_baseline_pass_workflow(lab):
+    """Reference pass recorded, then reused by every beacon video of the same content."""
+    job = lab.enqueue_render(PARAMS, 11)
+    other = lab.enqueue_render({**PARAMS, "amplitude_pct": 3.0}, 11)
+    _wait_jobs(lab)
+    vid = job["video_id"]
+    # no baseline yet: no measured decoding
+    rec = _play_trial(lab, vid)
+    assert "measured" not in rec["analysis"]
+    ref = _play_trial(lab, vid, variant="reference")
+    assert ref["status"] == "done" and ref["variant"] == "reference"
+    assert ref["analysis"]["baseline_pass"] is True and ref["live"] is None
+    # the 3 % render plays the same footage: same content, same baseline
+    assert lab.content_key(vid) == lab.content_key(other["video_id"])
+    rec = _play_trial(lab, other["video_id"])
+    mea = rec["analysis"]["measured"]
+    assert mea["baseline_trials"] == [ref["trial_id"]]
+    assert rec["analysis"]["outcome"]["measured"]["correct"] is True
+    # another setup does not reuse it
+    assert lab.baseline_trials(lab.content_key(vid), {"distance_cm": 30}) == []
+    # reanalysis picks the baseline up for the earlier trial
+    first = next(r for r in lab.list_trials() if r["video_id"] == vid and r["variant"] == "beacon")
+    again = lab.reanalyze_trial(first["trial_id"])
+    assert again["analysis"]["outcome"]["measured"]["correct"] is True
+    rows = lab.results_rows()
+    assert len(rows) == 2 and all(r["variant"] == "beacon" for r in rows)
+    assert all(r["measured_correct"] is True and r["baseline_passes"] == 1 for r in rows)
+    assert len(lab.results_rows(include_reference=True)) == 3
+    agg = lab.aggregate(rows, "amplitude_pct")
+    assert all(p["measured_success"] == 1.0 for p in agg["points"])
+
+
+def test_campaign_requests_baseline_passes(lab):
+    camp = lab.create_campaign("a1", {**PARAMS, "beacon_id": 4}, {"amplitude_pct": [2.0, 3.0]},
+                               trials_per_point=1, condition_sweep={"distance_cm": [3, 20]},
+                               baseline_passes=1)
+    _wait_jobs(lab)
+    nxt = lab.next_campaign_point(camp["campaign_id"])
+    assert nxt["baseline_needed"] == 1
+    p = nxt["point"]
+    trial = lab.start_trial(p["video_id"], {"distance_cm": 3}, camp["campaign_id"],
+                            variant="reference")
+    lab.report_playback(p["video_id"], "playing", 0.0, "reference")
+    t0 = lab.playback["t0"]
+    for k in range(60):
+        lab.bridge.record_sample(t0 + 0.18 * k, 190.0, int((t0 + 0.18 * k) * 1000))
+    lab.stop_trial(trial["trial_id"])
+    nxt = lab.next_campaign_point(camp["campaign_id"])
+    # both amplitudes share the content: one pass covers the whole 3 cm setup
+    assert nxt["baseline_needed"] == 0
+    # the baseline pass is not a campaign trial
+    assert lab.campaign_status(camp["campaign_id"])["trials_done"] == 0
+
+
+def _play_mock(lab, video_id, conditions, campaign_id=None, point=None, point_index=None,
+               variant="beacon", seed=0):
+    trial = lab.start_trial(video_id, conditions, campaign_id, point, point_index, variant)
+    lab.report_playback(video_id, "playing", 0.0, variant)
+    t0 = lab.playback["t0"]
+    dur = lab.get_video(video_id)["video"]["duration_s"]
+    ts, rng = t0 - 1.0, np.random.default_rng(seed)
+    while ts < t0 + dur + 2.0:
+        lab.bridge.record_sample(ts, lab.mock_screen_lux(ts), int(ts * 1000))
+        ts += rng.uniform(0.16, 0.20)
+    lab.report_playback(video_id, "ended", dur, variant)
+    return lab.stop_trial(trial["trial_id"])
+
+
+def test_cross_setup_baseline_campaign(lab):
+    """Baseline recorded once in a reference setup, trials elsewhere: each trial
+    is decoded with its own setup's baseline AND the reference setup's one."""
+    camp = lab.create_campaign("x", {**PARAMS, "beacon_id": 7}, {}, trials_per_point=1,
+                               condition_sweep={"distance_cm": [20, 3]},
+                               fixed_conditions={"room_light": "off"}, baseline_passes=1,
+                               baseline_setup={"distance_cm": 3})
+    cid = camp["campaign_id"]
+    _wait_jobs(lab)
+    seen = []
+    for k in range(10):
+        nxt = lab.next_campaign_point(cid)
+        if nxt["done"]:
+            break
+        p = nxt["point"]
+        if nxt["baseline_needed"]:
+            cond = nxt["baseline_conditions"]
+            seen.append(("ref", cond["distance_cm"]))
+            _play_mock(lab, p["video_id"], cond, cid, variant="reference", seed=k)
+            continue
+        cond = {"room_light": "off", **p["conditions"]}
+        seen.append(("trial", cond["distance_cm"]))
+        _play_mock(lab, p["video_id"], cond, cid, p["values"], p["index"], seed=k)
+    # reference setup first, then the tested setup's own baseline, then the trial
+    assert seen == [("ref", 3), ("ref", 20), ("trial", 20), ("trial", 3)]
+    rows = {r["cond_distance_cm"]: r for r in lab.results_rows(cid)}
+    far, near = rows[20], rows[3]
+    assert far["measured_correct"] is True and far["measured_cross_correct"] is True
+    assert far["baseline_cross_diff"] == "distance_cm 3->20"
+    # in the reference setup itself there is nothing "cross" to test
+    assert near["measured_correct"] is True and near["measured_cross_correct"] is None
+    agg = lab.aggregate(lab.results_rows(cid), "distance_cm")
+    assert [p["measured_cross_success"] for p in agg["points"]] == [None, 1.0]

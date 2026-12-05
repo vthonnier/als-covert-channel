@@ -49,6 +49,7 @@ class TrialRequest(BaseModel):
     campaign_id: str | None = None
     point: dict[str, Any] | None = None
     point_index: int | None = None
+    variant: str = "beacon"  # 'reference' = baseline pass (video without beacon)
 
 
 class StopRequest(BaseModel):
@@ -66,6 +67,8 @@ class CampaignRequest(BaseModel):
     condition_sweep: dict[str, list[Any]] = Field(default_factory=dict)
     fixed_conditions: dict[str, Any] = Field(default_factory=dict)
     description: str = ""
+    baseline_passes: int = 0  # reference passes per content + setup (measured baseline)
+    baseline_setup: dict[str, Any] = Field(default_factory=dict)  # cross-setup reference
 
 
 class AnalyzeRequest(BaseModel):
@@ -162,7 +165,7 @@ def create_beacon_router(lab: BeaconLab) -> APIRouter:
     async def start_trial(req: TrialRequest):
         try:
             return lab.start_trial(req.video_id, req.conditions, req.campaign_id, req.point,
-                                   req.point_index)
+                                   req.point_index, req.variant)
         except Exception as exc:
             raise _bad(exc) from exc
 
@@ -224,7 +227,8 @@ def create_beacon_router(lab: BeaconLab) -> APIRouter:
             return lab.create_campaign(req.name, req.base_params, req.sweep, req.trials_per_point,
                                        req.beacon_ids, req.random_ids, req.conditions,
                                        req.condition_sweep, req.fixed_conditions,
-                                       req.description)
+                                       req.description, req.baseline_passes,
+                                       req.baseline_setup)
         except Exception as exc:
             raise _bad(exc) from exc
 

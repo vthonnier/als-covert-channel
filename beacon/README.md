@@ -56,17 +56,60 @@ are soft-combined.
 Every trial is analyzed twice: **known start** (player start time) and
 **autonomous LOCK** (what a real receiver would do).
 
+## Measured baseline (`baseline.py`, improvement A1)
+
+The informed decoder subtracts a *theoretical* scene response (full-frame or
+per-tile luma, gain, mild nonlinearity). On real footage ~6 % of residual is
+left (E7): capture gamma, sensor nonlinearity and the real footprint of a
+phone 5 cm from the screen are not in the model. The measured baseline
+subtracts a **recorded** scene response instead:
+
+1. **Baseline pass**: a trial with `variant="reference"` plays the
+   unmodulated twin of the video (the A/B reference) with the same setup. It
+   is not decoded, only saved.
+2. Every beacon trial looks up the baseline passes with the same **content**
+   (hash of the original luma trace: all IDs / amplitudes rendered from the
+   same footage share it) and the same **setup** (distance, angle, ambient,
+   brightness, display, phone, input source; keys missing on either side are
+   not compared). They are averaged on video time.
+3. Fit `lux ≈ a + b·B(t−s) + c·t`, residual / (b·B) = beacon gain in %, then
+   the regular demodulator (frame start = `s` + the baseline's own delay,
+   measured against the original luma). Uniform content (gray) falls back to
+   the normalized decoding, as there is nothing to subtract.
+
+Results gain a `measured` method next to `known_start`, `lock` and
+`informed` (`measured_correct`, `measured_residual_pct`, `baseline_passes`...).
+Baseline passes are kept out of the result rows and campaign counts. Trials
+recorded before their baseline existed pick it up with ↻ (reanalyze).
+
+**Cross-setup** (`measured_cross`): the same decoding with passes recorded in
+ANOTHER setup (the campaign's `baseline_setup`, or else the closest other
+setup). Rows carry `baseline_cross_diff` (e.g. `distance_cm 5->35`). This is
+what tells whether a baseline recorded once survives a viewer at another
+distance / under another light. On synthetic data, gain and ambient changes
+are absorbed by the fit, but a different footprint (farther = the sensor sees
+more of the screen) is not: residual ~2 % same setup, ~10 % with a 4x wider
+footprint.
+
+Assumptions: same physical setup for baseline and beacon passes (for `measured`) (a moved
+phone breaks it); all baseline light is attributed to the screen, so a strong
+ambient lamp biases the recovered amplitude low (decisions are ratio-based and
+unaffected); baseline sensor noise adds to the residual (average several
+passes: noise / sqrt(N)).
+
 ## Scientific workflow in the web app (Beacon Lab)
 
 1. **Build**: set parameters (or a preset), check the frame layout and
    waveform, render. Renders are queued and cached by parameter hash.
 2. **Player & Trials**: load a video, compare A/B side by side, record the
    conditions (distance, brightness, display, phone, ambient), run a
-   fullscreen trial. The ALS stream is captured, decoded live and analyzed
+   fullscreen trial, or a **baseline pass** (📏, reference video, no beacon)
+   for the measured-baseline decoding. The ALS stream is captured, decoded live and analyzed
    offline, then saved under `experiments/results/trials/<id>/`
    (`trial.json` + `samples.csv`).
 3. **Campaigns**: base parameters + up to 3 swept parameters (cartesian
-   product) x N trials per point. All videos are rendered, then the browser
+   product) x N trials per point (+ optional baseline passes per content and
+   setup, recorded before the trials of that setup). All videos are rendered, then the browser
    plays them in a loop, fullscreen, one trial per playback.
    **Physical sweeps**: a campaign can also sweep up to 2 *physical
    conditions* (`distance_cm`, `angle_deg`, `flashlight_level`,
