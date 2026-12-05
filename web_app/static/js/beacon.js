@@ -583,8 +583,10 @@
       desc: 'B3. E7 with n = 10 per point, every real clip in experiments/videos/ (no gray), amplitude 3 % (as E7) and 6 %, 5 cm, lamp off. One baseline pass per clip.',
       sweep: { amplitude_pct: [3, 6] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 10 },
     { id: 'E9', name: 'E9 measured baseline across setups', base: VIDEO_BASE, realSource: true, baselinePasses: 1,
-      baselineSetup: { distance_cm: 5, room_light: 'off' }, batch: true,
-      desc: 'B4 + A1. Real clip at 3 %, 5/35/55 cm × lamp off/on. Baseline passes in the REFERENCE setup (5 cm, lamp off) and in each tested setup: every trial is decoded with the theoretical model, its own setup baseline and the reference setup baseline (cross-setup). Does a baseline survive a change of distance / lighting?',
+      // reference at 35 cm, lamp ON: the sensor sees most of the screen (5 cm only sees a
+      // patch, a poor whole-frame model) and the room is lit, as in a real viewing setting
+      baselineSetup: { distance_cm: 35, room_light: 'on' }, batch: true,
+      desc: 'B4 + A1. Real clip at 3 %, 5/35/55 cm × lamp off/on. Baseline passes in the REFERENCE setup (35 cm, lamp on) and in each tested setup: every trial is decoded with the theoretical model, its own setup baseline and the reference setup baseline (cross-setup). Does a baseline survive a change of distance / lighting?',
       sweep: { amplitude_pct: [3] }, csweep: { distance_cm: [5, 35, 55], room_light: ['off', 'on'] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 3 },
     { id: 'E10', name: 'E10 fast ID on real video × amplitude', base: FAST_REAL, realSource: true, baselinePasses: 1,
       baselineSetup: { distance_cm: 35 }, batch: true,

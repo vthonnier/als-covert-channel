@@ -53,7 +53,7 @@ runner (setup de référence d'abord, puis chaque setup).
 | Preset | Couvre | Plan | Baseline (réf.) |
 |---|---|---|---|
 | E7b | B3 | tous les clips réels × 3/6 % × 5 cm, n = 10 | 1 passe / clip |
-| E9 | B4 + A1 | 3 % × 5/35/55 cm × lampe off/on, n = 3 | 5 cm lampe off |
+| E9 | B4 + A1 | 3 % × 5/35/55 cm × lampe off/on, n = 3 | 35 cm lampe on |
 | E10 | A6 + A3 | 8-FSK rapide × 3/6/10 % × 35/55/75 cm, n = 5 | 35 cm |
 | E11 | A5 + A6 | 8-FSK rapide 6 % × 1 vs 3 répétitions × 55/75 cm, n = 5 | 55 cm |
 
