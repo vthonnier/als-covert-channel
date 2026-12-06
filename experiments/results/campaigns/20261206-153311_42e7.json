@@ -1,0 +1,128 @@
+{
+ "campaign_id": "20261206-153311_42e7",
+ "name": "E7b real video extended \u00b7 06/12 15:33",
+ "created": 1796538791.4605095,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 3,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 20,
+  "margin_s": 1,
+  "lock_s": 6,
+  "gap_s": 2,
+  "lead_s": 3,
+  "tail_s": 2,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.5,0.8,1.1,1.4",
+  "source": "__gray__",
+  "gray_level": 160,
+  "beacon_id": 228,
+  "build_reference": true
+ },
+ "sweep": {
+  "amplitude_pct": [
+   3,
+   6
+  ],
+  "source": [
+   "bbb_3min.mp4"
+  ]
+ },
+ "condition_sweep": {
+  "distance_cm": [
+   5
+  ]
+ },
+ "fixed_conditions": {
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "room_light": "ambient"
+ },
+ "description": "B3. E7 with n = 10 per point, every real clip in experiments/videos/ (no gray), amplitude 3 % (as E7) and 6 %, 5 cm, steady ambient light. One baseline pass per clip.",
+ "baseline_passes": 1,
+ "baseline_setup": {},
+ "trials_per_point": 10,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 3,
+    "source": "bbb_3min.mp4",
+    "distance_cm": 5
+   },
+   "conditions": {
+    "distance_cm": 5
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_17f869a0",
+   "duration_s": 113.0
+  },
+  {
+   "index": 1,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 6,
+    "source": "bbb_3min.mp4",
+    "distance_cm": 5
+   },
+   "conditions": {
+    "distance_cm": 5
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_07e0463b",
+   "duration_s": 113.0
+  }
+ ]
+}

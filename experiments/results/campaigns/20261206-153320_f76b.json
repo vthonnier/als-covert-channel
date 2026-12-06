@@ -1,0 +1,192 @@
+{
+ "campaign_id": "20261206-153320_f76b",
+ "name": "E11 fast ID on real video \u00d7 repetitions \u00b7 06/12 15:33",
+ "created": 1796538800.0565865,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 6,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 5,
+  "margin_s": 0.8,
+  "lock_s": 4,
+  "gap_s": 1.5,
+  "lead_s": 2,
+  "tail_s": 1,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+  "source": "bbb_3min.mp4",
+  "gray_level": 160,
+  "beacon_id": 228,
+  "build_reference": true
+ },
+ "sweep": {
+  "repeats": [
+   1,
+   3
+  ]
+ },
+ "condition_sweep": {
+  "distance_cm": [
+   55,
+   75
+  ]
+ },
+ "fixed_conditions": {
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "room_light": "ambient"
+ },
+ "description": "A5 + A6. Fast 8-FSK on a real clip at 6 %, frame sent once vs 3 times (soft-combined), 55/75 cm, steady ambient light, 5 trials/point: time traded for range.",
+ "baseline_passes": 1,
+ "baseline_setup": {
+  "distance_cm": 55
+ },
+ "trials_per_point": 5,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "repeats": 1,
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_04a9ef43",
+   "duration_s": 28.5
+  },
+  {
+   "index": 1,
+   "setup": 0,
+   "values": {
+    "repeats": 3,
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 3,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_f9f03e1d",
+   "duration_s": 85.5
+  },
+  {
+   "index": 2,
+   "setup": 1,
+   "values": {
+    "repeats": 1,
+    "distance_cm": 75
+   },
+   "conditions": {
+    "distance_cm": 75
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_04a9ef43",
+   "duration_s": 28.5
+  },
+  {
+   "index": 3,
+   "setup": 1,
+   "values": {
+    "repeats": 3,
+    "distance_cm": 75
+   },
+   "conditions": {
+    "distance_cm": 75
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 3,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_f9f03e1d",
+   "duration_s": 85.5
+  }
+ ]
+}
