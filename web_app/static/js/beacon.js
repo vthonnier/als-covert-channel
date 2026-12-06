@@ -572,7 +572,7 @@
       sweep: {}, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
     { id: 'E8', name: 'E8 real video: LOCK vs content-sync over distance', base: VIDEO_BASE, realSource: true,
       desc: 'Real footage swept in distance: blind LOCK (added tone preamble) vs video-aware content-sync (correlate the known luminance, no added signal). Shows the content sync still finds the frame where the LOCK fails. Amplitude 3/6/10 % (3 % is stealthy; higher = visible upper bound). Compares all 3 decoders (known / LOCK / content-aware) per trial.',
-      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
+      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 2 },
     // ---- batch of 2026-12 (docs/NEXT_STEPS.md): real footage only, best pipeline.
     // Every trial is decoded blind (known start + LOCK), video-aware (content sync,
     // tile footprint) and with the measured baseline, both from its own setup and
@@ -580,22 +580,23 @@
     // elsewhere still work?). Baseline passes are recorded by the runner itself.
     { id: 'E7b', name: 'E7b real video extended', base: VIDEO_BASE, dynamicSource: true, realOnly: true, estSources: 3,
       baselinePasses: 1, batch: true,
-      desc: 'B3. E7 with n = 10 per point, every real clip in experiments/videos/ (no gray), amplitude 3 % (as E7) and 6 %, 5 cm, lamp off. One baseline pass per clip.',
-      sweep: { amplitude_pct: [3, 6] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 10 },
-    { id: 'E9', name: 'E9 measured baseline across setups', base: VIDEO_BASE, realSource: true, baselinePasses: 1,
-      // reference at 35 cm, lamp ON: the sensor sees most of the screen (5 cm only sees a
-      // patch, a poor whole-frame model) and the room is lit, as in a real viewing setting
-      baselineSetup: { distance_cm: 35, room_light: 'on' }, batch: true,
-      desc: 'B4 + A1. Real clip at 3 %, 5/35/55 cm × lamp off/on. Baseline passes in the REFERENCE setup (35 cm, lamp on) and in each tested setup: every trial is decoded with the theoretical model, its own setup baseline and the reference setup baseline (cross-setup). Does a baseline survive a change of distance / lighting?',
-      sweep: { amplitude_pct: [3] }, csweep: { distance_cm: [5, 35, 55], room_light: ['off', 'on'] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 3 },
+      desc: 'B3. E7 with n = 10 per point, every real clip in experiments/videos/ (no gray), amplitude 3 % (as E7) and 6 %, 5 cm, steady ambient light. One baseline pass per clip.',
+      sweep: { amplitude_pct: [3, 6] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 10 },
+    { id: 'E9', name: 'E9 measured baseline across distances', base: VIDEO_BASE, realSource: true, baselinePasses: 1,
+      // reference at 35 cm: the sensor sees most of the screen (5 cm only sees a patch,
+      // a poor whole-frame model). Room always in its steady ambient light (no lamp-off
+      // condition: the real setup is never dark, and that light does not flicker).
+      baselineSetup: { distance_cm: 35 }, batch: true,
+      desc: 'B4 + A1. Real clip at 3 %, 5/35/55 cm, steady ambient light, 5 trials/point. Baseline passes in the REFERENCE setup (35 cm) and in each tested setup: every trial is decoded with the theoretical model, its own setup baseline and the reference setup baseline (cross-setup). Does a baseline survive a change of distance?',
+      sweep: { amplitude_pct: [3] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 5 },
     { id: 'E10', name: 'E10 fast ID on real video × amplitude', base: FAST_REAL, realSource: true, baselinePasses: 1,
       baselineSetup: { distance_cm: 35 }, batch: true,
-      desc: 'A6 + A3. Fast 8-FSK (28 s) on a real clip at 3/6/10 %, 35/55/75 cm, lamp off, 5 trials/point, baselines in each setup + reference setup 35 cm. Does a stronger beacon bring back the range E6 lost beyond 35 cm, on real footage?',
-      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 5 },
+      desc: 'A6 + A3. Fast 8-FSK (28 s) on a real clip at 3/6/10 %, 35/55/75 cm, steady ambient light, 5 trials/point, baselines in each setup + reference setup 35 cm. Does a stronger beacon bring back the range E6 lost beyond 35 cm, on real footage?',
+      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 5 },
     { id: 'E11', name: 'E11 fast ID on real video × repetitions', base: FAST_REAL, realSource: true, baselinePasses: 1,
       baselineSetup: { distance_cm: 55 }, batch: true,
-      desc: 'A5 + A6. Fast 8-FSK on a real clip at 6 %, frame sent once vs 3 times (soft-combined), 55/75 cm, lamp off, 5 trials/point: time traded for range.',
-      sweep: { repeats: [1, 3] }, csweep: { distance_cm: [55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 5 },
+      desc: 'A5 + A6. Fast 8-FSK on a real clip at 6 %, frame sent once vs 3 times (soft-combined), 55/75 cm, steady ambient light, 5 trials/point: time traded for range.',
+      sweep: { repeats: [1, 3] }, csweep: { distance_cm: [55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 5 },
   ];
   const TRIAL_OVERHEAD_S = 8; // settle + tail + save
 
@@ -785,6 +786,7 @@
         : `iPhone flashlight <b>ON, level ${esc(v)}/4</b> (Control Center), aimed at the light sensor from the front-side (~45°), out of the screen's light path. Do not move the iPhone.`;
     }
     if (key === 'room_light') {
+      if (v === 'ambient') return 'Room in its usual <b>steady ambient light</b> (small light on, no flicker).';
       return v === 'on' ? 'Ceiling lamp <b>ON</b>.' : 'Ceiling lamp <b>OFF</b> (its LED flicker lands on the beacon tones).';
     }
     if (key === 'screen_brightness_pct') return `Screen brightness <b>${esc(v)} %</b>.`;
