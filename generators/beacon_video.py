@@ -33,6 +33,7 @@ CONFIG_KEYS = (
 RENDER_KEYS = (
     "source", "source_start_s", "width", "fps", "gray_level", "crf", "preset",
     "dither", "dither_block", "x264_params", "build_reference", "seed",
+    "adaptive", "adaptive_target_luma", "adaptive_max_pct", "adaptive_window_s", "start_mode",
 )
 
 
@@ -112,6 +113,16 @@ class BeaconVideoGenerator(BaseLuminanceGenerator):
         "dither_block": {"type": "int", "default": 16, "description": "Dither tile size (px)"},
         "build_reference": {"type": "bool", "default": True,
                             "description": "Also render the unmodulated reference (A/B)"},
+        "adaptive": {"type": "select", "options": ["off", "boost"], "default": "off",
+                     "description": "Content-adaptive gain: boost the beacon on dark content"},
+        "adaptive_target_luma": {"type": "float", "default": 0.3, "min": 0.05, "max": 1.0,
+                                 "description": "Boost until amplitude × luma ≈ amplitude × this linear luma"},
+        "adaptive_max_pct": {"type": "float", "default": 12.0, "min": 0.0, "max": 30.0,
+                             "description": "Cap of the boosted gain amplitude (±%)"},
+        "adaptive_window_s": {"type": "float", "default": 2.0, "min": 0.2, "max": 20.0,
+                              "description": "Smoothing of the content luma and of the boost (s)"},
+        "start_mode": {"type": "select", "options": ["fixed", "brightest"], "default": "fixed",
+                       "description": "Where the frame starts in the clip: source_start_s, or the brightest stretch"},
     }
 
     @property
@@ -206,6 +217,11 @@ class BeaconVideoGenerator(BaseLuminanceGenerator):
             dither_block=int(render.pop("dither_block", 16)),
             build_reference=bool(render.pop("build_reference", True)),
             seed=int(render.pop("seed", 0)),
+            adaptive=str(render.pop("adaptive", "off")),
+            adaptive_target_luma=float(render.pop("adaptive_target_luma", 0.3)),
+            adaptive_max_pct=float(render.pop("adaptive_max_pct", 12.0)),
+            adaptive_window_s=float(render.pop("adaptive_window_s", 2.0)),
+            start_mode=str(render.pop("start_mode", "fixed")),
             progress=progress, cancel=cancel,
             **({"x264_params": render["x264_params"]} if "x264_params" in render else {}),
         )

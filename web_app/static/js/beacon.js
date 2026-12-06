@@ -43,11 +43,19 @@
     ['LOCK preamble & framing', ['preamble', 'lock_freq', 'lock_s', 'lock_amplitude_pct', 'gap_s', 'lead_s', 'tail_s']],
     ['FSK', ['freqs', 'slot_s', 'margin_s']],
     ['PN / BPSK', ['chip_rate', 'pn_length']],
+    ['Content-adaptive', ['adaptive', 'adaptive_target_luma', 'adaptive_max_pct', 'adaptive_window_s', 'start_mode']],
     ['Source & encoding', ['source', 'source_start_s', 'gray_level', 'width', 'fps', 'crf', 'preset', 'dither', 'dither_block', 'build_reference']],
   ];
 
+  // Recommended since the 2026-12-06 batches (docs/RESULTS_2026-12-06b.md): high tones
+  // with 10 s slots or PN, and the content-adaptive beacon (boost on dark content,
+  // frame placed on the brightest stretch of the clip).
+  const ADAPTIVE_ON = { adaptive: 'boost', adaptive_target_luma: 0.3, adaptive_max_pct: 12, adaptive_window_s: 2, start_mode: 'brightest' };
+  const ADAPTIVE_OFF = { adaptive: 'off', start_mode: 'fixed' };
   const PRESETS = {
-    fsk_default: { scheme: 'fsk', amplitude_pct: 1, preamble: true, checksum: true, slot_s: 20, margin_s: 1, lock_s: 6, gap_s: 2, lead_s: 3, tail_s: 2, id_bits: 8, repeats: 1, freqs: '0.5,0.8,1.1,1.4' },
+    pn_adaptive: { scheme: 'pn', amplitude_pct: 3, preamble: true, checksum: true, chip_rate: 2.5, pn_length: 15, lock_s: 6, gap_s: 2, lead_s: 3, tail_s: 2, id_bits: 8, repeats: 1, ...ADAPTIVE_ON },
+    fsk_hi10_adaptive: { scheme: 'fsk', amplitude_pct: 3, preamble: true, checksum: true, slot_s: 10, margin_s: 1, lock_s: 6, gap_s: 2, lead_s: 3, tail_s: 2, id_bits: 8, repeats: 1, freqs: '1.1,1.5,1.9,2.3', ...ADAPTIVE_ON },
+    fsk_default: { scheme: 'fsk', amplitude_pct: 1, preamble: true, checksum: true, slot_s: 20, margin_s: 1, lock_s: 6, gap_s: 2, lead_s: 3, tail_s: 2, id_bits: 8, repeats: 1, freqs: '0.5,0.8,1.1,1.4', ...ADAPTIVE_OFF },
     fsk_legacy: { scheme: 'fsk', amplitude_pct: 0.5, preamble: false, checksum: false, slot_s: 20, margin_s: 1, lead_s: 5, tail_s: 0, id_bits: 8, repeats: 1, freqs: '0.5,0.8,1.1,1.4' },
     pn_default: { scheme: 'pn', amplitude_pct: 1, preamble: true, checksum: true, chip_rate: 2, pn_length: 15, lock_s: 6, gap_s: 2, lead_s: 3, tail_s: 2, id_bits: 8, repeats: 1 },
     fast_test: { scheme: 'fsk', amplitude_pct: 1, preamble: true, checksum: true, slot_s: 6, margin_s: 1, lock_s: 4, gap_s: 1.5, lead_s: 2, tail_s: 1, id_bits: 4, repeats: 1 },
@@ -602,24 +610,38 @@
     // light, 35-55 cm (~1-1.5x the 14" diagonal). Order matters: E15 ends with the
     // display's content-adaptive brightness OFF, the following campaigns keep it off.
     { id: 'E15', name: 'E15 display content-adaptive brightness on/off', base: VIDEO_BASE, realSource: true,
-      baselinePasses: 1, batch: true,
+      baselinePasses: 1,
       desc: 'Lever L1. The model residual on real video is ~10x the sensor floor and mostly a per-scene gain error: does the laptop adapt its backlight to the content (Windows "content adaptive brightness" / Intel DPST / AMD Vari-Bright)? 4-FSK 20 s, 3 %, 35 cm, CABC on then off, 3 trials + 1 reference pass each. Compare the residual and the success rate.',
       sweep: {}, csweep: { cabc: ['on', 'off'] }, fixed: { distance_cm: 35, angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 3 },
     { id: 'E12', name: 'E12 multi-clip: current best pipeline', base: VIDEO_BASE, dynamicSource: true, realOnly: true, estSources: 5,
-      baselinePasses: 1, baselineSetup: { distance_cm: 35 }, batch: true,
+      baselinePasses: 1, baselineSetup: { distance_cm: 35 },
       desc: 'Does E9 hold on other content? 4-FSK 20 s slots at 3 %, every real clip (bright / dark / fast-cut / static + BBB), 35 and 55 cm, 3 trials per point + 1 reference pass per clip and distance (noise floor per clip for capacity_analysis.py).',
       sweep: {}, csweep: { distance_cm: [35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
     { id: 'E13', name: 'E13 tone placement: low vs high tones, 10 s slots', base: { ...VIDEO_BASE, amplitude_pct: 3, slot_s: 10, margin_s: 1 },
-      dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+      dynamicSource: true, realOnly: true, estSources: 5,
       desc: 'Lever L3. The content residual is red (5-10x more power at 0.3-0.5 Hz than at 1-2.5 Hz): move the 4 tones up (1.1/1.5/1.9/2.3 Hz instead of 0.5/0.8/1.1/1.4) and halve the slot (63 s frame instead of 113 s). 3 % (simulation with the measured residual shape: high tones 11/12, low tones 2/12), every clip, 35 and 55 cm, 2 trials per point.',
       sweep: { freqs: ['0.5,0.8,1.1,1.4', '1.1,1.5,1.9,2.3'] }, csweep: { distance_cm: [35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 2 },
     { id: 'E14', name: 'E14 coherent PN/BPSK vs FSK on real video', base: { ...VIDEO_BASE, amplitude_pct: 3, slot_s: 10, margin_s: 1, freqs: '1.1,1.5,1.9,2.3', chip_rate: 2.5, pn_length: 15 },
-      dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+      dynamicSource: true, realOnly: true, estSources: 5,
       desc: 'Lever L4 (first step). Spread-spectrum BPSK (PN 15 chips at 2.5 Hz, 6 s/bit, coherent: the content sync gives the phase) vs the high-tone 4-FSK of E13, same amplitude 3 %, every clip, 55 cm (simulation: PN 12/12 in a 73 s frame), 3 trials per point.',
       sweep: { scheme: ['fsk', 'pn'] }, csweep: { distance_cm: [55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
-    { id: 'E16', name: 'E16 fast 8-FSK × 3 repetitions on every clip', base: { ...FAST_REAL, repeats: 3 }, dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+    { id: 'E16', name: 'E16 fast 8-FSK × 3 repetitions on every clip', base: { ...FAST_REAL, repeats: 3 }, dynamicSource: true, realOnly: true, estSources: 5,
       desc: 'E11 on other content: fast 8-FSK 6 %, frame sent 3 times (85.5 s, soft-combined), every clip, 55 cm, 3 trials. Separates the repetition gain from the brighter BBB segment.',
       sweep: {}, csweep: { distance_cm: [55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
+    // ---- batch of 2026-12-07 (docs/RESULTS_2026-12-06b.md): confirmation of the
+    // content-adaptive beacon on every clip, n = 5, all 35 cm then all 55 cm.
+    { id: 'E17', name: 'E17 PN + adaptive beacon, every clip', base: { ...VIDEO_BASE, ...PRESETS.pn_adaptive, build_reference: true },
+      dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+      desc: 'Lever L6 + L4. PN/BPSK 15 chips @ 2.5 Hz (73 s), 3 % boosted up to 12 % on dark content (target linear luma 0.3), frame on the brightest stretch of each clip. Every clip, 35 and 55 cm, 5 trials per point. Simulation (calibrated on the 06/12 batch): dark clips 0/6 → 6/6.',
+      sweep: {}, csweep: { distance_cm: [35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 5 },
+    { id: 'E18', name: 'E18 high-tone FSK 10 s + adaptive beacon, every clip', base: { ...VIDEO_BASE, ...PRESETS.fsk_hi10_adaptive, build_reference: true },
+      dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+      desc: 'Lever L6 + L3. 4-FSK 1.1/1.5/1.9/2.3 Hz, 10 s slots (63 s), same adaptive beacon as E17. Every clip, 35 and 55 cm, 5 trials per point.',
+      sweep: {}, csweep: { distance_cm: [35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 5 },
+    { id: 'E19', name: 'E19 control: PN without adaptive beacon', base: { ...VIDEO_BASE, ...PRESETS.pn_adaptive, ...ADAPTIVE_OFF, build_reference: true },
+      dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+      desc: 'Control for E17: same PN frame at a fixed 3 %, starting at the beginning of the clip (no boost, no placement). Every clip, 35 and 55 cm, 3 trials per point.',
+      sweep: {}, csweep: { distance_cm: [35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
   ];
   const TRIAL_OVERHEAD_S = 8; // settle + tail + save
 
@@ -716,12 +738,12 @@
   // Create every checked experiment at once (renders queued), then run them back
   // to back in one fullscreen session: the operator only answers setup prompts.
   function renderBatch() {
-    const saved = store.get('lab.batch.sel.v2', null);
+    const saved = store.get('lab.batch.sel.v3', null);
     $('k-batch-list').innerHTML = EXPERIMENTS.filter((e) => e.batch).map((e) => `<label class="batch-item">
       <input type="checkbox" data-batch="${e.id}" ${!saved || saved.includes(e.id) ? 'checked' : ''}> ${esc(e.name)} · ≈ ${expMinutes(e)} min</label>`).join('');
     const update = () => {
       const sel = [...document.querySelectorAll('[data-batch]:checked')].map((c) => c.dataset.batch);
-      store.set('lab.batch.sel.v2', sel);
+      store.set('lab.batch.sel.v3', sel);
       const total = EXPERIMENTS.filter((e) => sel.includes(e.id)).reduce((a, e) => a + expMinutes(e), 0);
       $('k-batch-info').textContent = `${sel.length} experiments · ≈ ${Math.round(total / 6) / 10} h of playback`;
     };
@@ -730,7 +752,7 @@
   }
 
   async function createBatch() {
-    const sel = store.get('lab.batch.sel.v2', []);
+    const sel = store.get('lab.batch.sel.v3', []);
     if (!sel.length) return alert('Select at least one experiment');
     if (!confirm(`Create ${sel.length} campaigns and queue their renders?\n\nUnfinished campaigns of the same experiments are resumed, not duplicated.`)) return;
     const ids = [];

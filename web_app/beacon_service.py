@@ -254,8 +254,10 @@ class BeaconLab:
         if not meta or not (meta.get("traces") or {}).get("orig_luma"):
             return None
         fps = float(meta["traces"]["fps"])
+        env = meta["traces"].get("envelope")
         ref: dict[str, Any] = {"luma": np.asarray(meta["traces"]["orig_luma"], dtype=float),
-                               "fps": fps, "tiles": None, "grid": None}
+                               "fps": fps, "tiles": None, "grid": None,
+                               "envelope": np.asarray(env, dtype=float) if env else None}
         tiles_path = GENERATED_VIDEOS_DIR / (meta.get("tiles_file") or f"{video_id}_tiles.npz")
         try:
             if not tiles_path.exists():

@@ -160,3 +160,43 @@ red shape at 5 % RMS, 12 starts through the clip, start known):
 - C. Shepherd et al., "A Side-channel Analysis of Sensor Multiplexing for Covert Channels and Application Fingerprinting on Mobile Devices" (2021). <https://arxiv.org/abs/2110.06363>
 - D. Noever, "Visible-Spectrum Optical Covert Channels in Commodity Smart Lighting" (2026): 0.2–0.4 bit/s with ΔE 0.5 colour keying, Hamming + CRC. <https://arxiv.org/abs/2610.08868>
 - M. Costa, "Writing on dirty paper", IEEE Trans. IT 1983; B. Chen, G. Wornell, "Quantization index modulation", IEEE Trans. IT 2001; F. Pérez-González et al., "Rational dither modulation", IEEE Trans. SP 2005; I. Cox et al., "Secure spread spectrum watermarking for multimedia", IEEE Trans. IP 1997.
+
+## 7. Update 2026-12-07: content-adaptive beacon (L6) and batch E17–E19
+
+The 2026-12-06 evening batch (`docs/RESULTS_2026-12-06b.md`) showed that light level is
+the first-order factor: nothing decodes on the three darker films. The content-model
+residual there is about the same **in lux** on every clip (≈ 3 lux RMS at 35 cm, ≈ 2 lux
+at 55 cm), so what matters is the beacon swing in lux, i.e. amplitude × content luma.
+
+`beacon/adaptive.py` (render options `adaptive`, `adaptive_target_luma`,
+`adaptive_max_pct`, `adaptive_window_s`, `start_mode`):
+
+- **boost**: gain × `b(t) = clip(0.3 / L̄(t), 1, 12 % / amplitude)` (L̄ = content luma
+  smoothed over 2 s, centred), so the swing in lux stays near that of a 3 % beacon on
+  BBB; the whole waveform is capped at ±12 %.
+- **brightest start**: the frame is placed on the stretch of the clip whose content sends
+  the most usable light (mean of min(L, 0.3)).
+- The informed decoder divides the recovered gain by `b(t)` (stored in the sidecar as
+  `traces.envelope`), so symbols are decoded at the nominal amplitude.
+
+Simulation calibrated on the 06/12 batch (`experiments/code/simulate_adaptive.py`:
+measured lux per luma, additive red residual of 3 / 2 lux, integer lux), 55 cm, 3 %:
+
+| Clip | Scheme | Fixed | Boost + brightest |
+|---|---|---|---|
+| Tears of Steel (dark) | 4-FSK 20 s | 0/6 | 6/6 |
+| Tears of Steel (dark) | 4-FSK 10 s high | 0/6 | 5/6 |
+| Tears of Steel (dark) | PN 2.5 Hz | 0/6 | 5–6/6 |
+| bbb_3min | 4-FSK 10 s high | 1/6 | 6/6 |
+
+(The simulation reproduces the real 0/3 on dark content and the 1/3 on bbb at 55 cm with
+a fixed gain.) Dropping the LOCK preamble (-8 s) made PN worse in simulation, so it stays.
+
+New presets: `pn_adaptive` (recommended) and `fsk_hi10_adaptive`. Batch (all 35 cm, then
+all 55 cm): **E17** PN + adaptive, 5 clips × 2 distances × 5 trials (≈ 68 min); **E18**
+high-tone FSK 10 s + adaptive, same grid (≈ 59 min); **E19** control, PN fixed 3 % from the
+start of the clip, 3 trials (≈ 41 min). ≈ 2.8 h in total.
+
+Perception caveat: the boost reaches 12 % on dark scenes. Contrast sensitivity is lower at
+low luminance, but this must be checked with the A/B perception test (B5) before claiming
+stealth.

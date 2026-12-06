@@ -322,8 +322,13 @@ def informed_decode(
     start_ts: float | None = None,
     tiles: np.ndarray | None = None,
     tile_grid: tuple[int, int] | None = None,
+    envelope: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Full informed decoding of a capture against the original luma trace.
+
+    With ``envelope`` (content-adaptive beacon, beacon/adaptive.py), the
+    recovered gain is divided by the per-frame boost the transmitter applied,
+    so every symbol is decoded at the nominal amplitude.
 
     With ``tiles`` (per-frame luma of screen tiles), the sensor footprint is
     learned and used when it explains the capture better than the full-frame
@@ -356,6 +361,10 @@ def informed_decode(
             al["shift_ts"], al["smoothing_s"], al["r2"] = comp["_shift"], comp["_w"], comp["r2"]
 
     tt, gg = comp["t"], comp["g_pct"]
+    if envelope is not None and len(envelope):
+        from beacon.adaptive import envelope_at
+
+        gg = gg / envelope_at(envelope, ref_fps, tt - al["shift_ts"])
     # the sensor integration delays the beacon like the content: the effective
     # delay (shift + half the integration window) is the frame start to decode
     al["effective_ts"] = al["shift_ts"] + 0.5 * al["smoothing_s"]

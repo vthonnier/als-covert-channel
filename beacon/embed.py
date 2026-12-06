@@ -447,6 +447,13 @@ def scene_analysis(
     }
 
 
+def _content_luma(source: str | Path, fps: float, duration: float, start_s: float) -> np.ndarray:
+    """Mean linear luma per output frame of a source segment (low resolution)."""
+    vals = [float(_LIN[y[::2, ::2]].mean())
+            for y, _ in _frame_source(source, 160, 90, fps, duration, start_s, 0)]
+    return np.asarray(vals)
+
+
 def embed_beacon_video(
     out_path: str | Path,
     cfg: BeaconConfig,
@@ -467,6 +474,11 @@ def embed_beacon_video(
     seed: int = 0,
     build_reference: bool = True,
     verify: bool = True,
+    adaptive: str = "off",
+    adaptive_target_luma: float = 0.3,
+    adaptive_max_pct: float = 12.0,
+    adaptive_window_s: float = 2.0,
+    start_mode: str = "fixed",
     progress: ProgressFn | None = None,
     cancel: CancelFn | None = None,
 ) -> dict[str, Any]:
@@ -500,6 +512,30 @@ def embed_beacon_video(
     n_frames = round(cfg.total_s * fps)
     t = np.arange(n_frames) / fps
     gains = cfg.waveform(t, beacon_id)
+
+    # content-adaptive beacon (beacon/adaptive.py): place the frame on the
+    # brightest stretch of the clip and/or boost the gain on dark content
+    adaptive_info: dict[str, Any] = {"mode": adaptive, "start_mode": start_mode}
+    envelope = None
+    if not is_gray and (start_mode == "brightest" or adaptive == "boost"):
+        from beacon.adaptive import boost_envelope, brightest_start, summary
+
+        if start_mode == "brightest":
+            report(0.0, "Finding the brightest stretch of the clip")
+            whole = _content_luma(source, fps, float(src_info["duration"]), 0.0)
+            source_start_s = brightest_start(whole, fps, cfg.total_s, adaptive_target_luma)
+            adaptive_info["chosen_start_s"] = source_start_s
+        if adaptive == "boost":
+            report(0.0, "Measuring the content for the adaptive gain")
+            content = _content_luma(source, fps, cfg.total_s, source_start_s)
+            content = np.pad(content, (0, max(0, n_frames - content.size)), mode="edge")[:n_frames]
+            envelope = boost_envelope(content, fps, cfg.amplitude, adaptive_target_luma,
+                                      adaptive_max_pct / 100.0, adaptive_window_s)
+            # the cap holds for the whole waveform (the LOCK preamble is 3x the data)
+            cap = max(adaptive_max_pct / 100.0, cfg.amplitude)
+            gains = np.clip(gains * envelope, -cap, cap)
+            adaptive_info.update(target_luma=adaptive_target_luma, max_pct=adaptive_max_pct,
+                                 window_s=adaptive_window_s, **summary(envelope, cfg.amplitude))
 
     phases = 1 + (1 if build_reference else 0) + (1 if verify else 0)
     span = 1.0 / phases
@@ -576,8 +612,10 @@ def embed_beacon_video(
             "gamma": GAMMA, "modulation": "linear_gain",
         },
         "analysis": analysis,
+        "adaptive": adaptive_info,
         "traces": {
             "fps": fps,
+            "envelope": np.round(envelope[:n_done], 4).tolist() if envelope is not None else None,
             "gain": np.round(gains[:n_done], 6).tolist(),
             "orig_luma": np.round(traces["orig_luma"], 6).tolist(),
             "out_luma": np.round(out_luma, 6).tolist(),
