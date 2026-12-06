@@ -98,6 +98,20 @@ automatically from the luminance of each film: **bright** (highest mean light),
 different film when possible. Credits are written to `experiments/videos/CLIPS.md`.
 With `bbb_3min.mp4` that makes 5 clips; every campaign below runs on all of them.
 
+Clips cut on 2026-12-06 (Sintel and BBB are only served as .zip now; the script unzips them):
+
+| Clip | Film @ start | Mean linear luma | Cuts/min | In-band luma change |
+|---|---|---|---|---|
+| `clip_bright_big_buck_bunny.mp4` | Big Buck Bunny @ 56 s | 0.411 | 15.0 | 13.9 % |
+| `clip_dark_tears_of_steel.mp4` | Tears of Steel @ 479 s | 0.100 | 5.7 | 34.3 % |
+| `clip_fastcut_elephants_dream.mp4` | Elephants Dream @ 304 s | 0.107 | 9.3 | 65.9 % |
+| `clip_static_sintel.mp4` | Sintel @ 618 s | 0.115 | 4.3 | 19.4 % |
+| `bbb_3min.mp4` | Big Buck Bunny @ 0 s | 0.327 | 11 | 16.5 % |
+
+Caveat: one film per profile means "fastcut" is Elephants Dream (fewer cuts than Tears of
+Steel's 16/min window at 284 s, but by far the largest in-band luminance change: the
+hardest content). The bright clip is ~4× brighter than the three others.
+
 ## 5. Batch (Beacon Lab → Batch), ~3.4 h
 
 All: real clips only, steady ambient light, 0°, 14" laptop at 100 %, distances 35–55 cm

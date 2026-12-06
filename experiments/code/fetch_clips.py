@@ -53,6 +53,7 @@ FILMS = {
     "sintel": {
         "title": "Sintel (2010), (c) Blender Foundation | durian.blender.org, CC BY 3.0",
         "urls": [
+            "https://download.blender.org/durian/movies/Sintel.2010.720p.mkv.zip",
             "https://download.blender.org/durian/movies/Sintel.2010.720p.mkv",
             "https://download.blender.org/durian/movies/sintel-1280-surround.mp4",
         ],
@@ -60,6 +61,7 @@ FILMS = {
     "big_buck_bunny": {
         "title": "Big Buck Bunny (2008), (c) Blender Foundation | bigbuckbunny.org, CC BY 3.0",
         "urls": [
+            "https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_720p_h264.mov.zip",
             "https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_720p_h264.mov",
             "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v",
         ],
@@ -92,12 +94,29 @@ def ffmpeg() -> str:
         return exe
 
 
+def unzip(path: Path, name: str) -> Path:
+    """Extract the largest file of a .zip (some films are only served zipped)."""
+    import zipfile
+
+    with zipfile.ZipFile(path) as z:
+        info = max(z.infolist(), key=lambda i: i.file_size)
+        dest = SOURCES / f"{name}{Path(info.filename).suffix}"
+        if not (dest.exists() and dest.stat().st_size == info.file_size):
+            with z.open(info) as src, open(dest, "wb") as out:
+                shutil.copyfileobj(src, out, 1 << 20)
+    return dest
+
+
 def download(name: str, film: dict) -> Path | None:
     SOURCES.mkdir(parents=True, exist_ok=True)
+    for f in SOURCES.glob(f"{name}.*"):  # already downloaded (or unzipped) earlier
+        if f.suffix.lower() not in (".zip", ".part") and f.stat().st_size > 10_000_000:
+            return f
     for url in film["urls"]:
-        dest = SOURCES / f"{name}{Path(url).suffix}"
+        suffix = ".zip" if url.endswith(".zip") else Path(url).suffix
+        dest = SOURCES / f"{name}{suffix}"
         if dest.exists() and dest.stat().st_size > 10_000_000:
-            return dest
+            return unzip(dest, name) if suffix == ".zip" else dest
         print(f"  {url}")
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (research clip fetcher)"})
@@ -111,7 +130,7 @@ def download(name: str, film: dict) -> Path | None:
                         print(f"\r    {done / 1e6:.0f}/{total / 1e6:.0f} MB", end="", flush=True)
             print()
             dest.with_suffix(".part").replace(dest)
-            return dest
+            return unzip(dest, name) if suffix == ".zip" else dest
         except Exception as exc:  # noqa: BLE001 - try the next mirror
             print(f"    failed: {exc}")
     return None
