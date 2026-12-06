@@ -860,10 +860,31 @@
         clearInterval(poll);
         resolve(ok);
       };
-      const onKey = (e) => {
-        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); done(true); }
+      // distance changed: the light on the sensor must change too. If the lux is
+      // still where it was when the prompt opened, the phone was probably not moved:
+      // the first Continue only warns, a second one forces it.
+      const moveKeys = ['distance_cm', 'angle_deg'].filter((k) => changed.has(k) && info.prevValues
+        && k in info.prevValues && String(info.prevValues[k]) !== String(values[k]));
+      const luxAtOpen = promptLux;
+      let warned = false;
+      const go = $('lab-fs-prompt-go');
+      const goLabel = go.textContent;
+      const tryGo = () => {
+        const now = promptLux;
+        const same = moveKeys.length && luxAtOpen && now !== null && Math.abs(now - luxAtOpen) / luxAtOpen < 0.08;
+        if (same && !warned) {
+          warned = true;
+          $('lab-fs-prompt-body').innerHTML = `<b style="color:#e5484d">The light did not change (${luxAtOpen.toFixed(0)} → ${now.toFixed(0)} lux): did you really move the phone to ${moveKeys.map((k) => `${esc(k)} = ${esc(values[k])}`).join(', ')}?</b><br>Move it, or press Continue again to keep going anyway.`;
+          go.textContent = 'Continue anyway';
+          return;
+        }
+        go.textContent = goLabel;
+        done(true);
       };
-      const onGo = () => done(true);
+      const onKey = (e) => {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tryGo(); }
+      };
+      const onGo = () => tryGo();
       document.addEventListener('keydown', onKey, true);
       $('lab-fs-prompt-go').addEventListener('click', onGo);
       const poll = setInterval(() => {
@@ -980,9 +1001,10 @@
         // show the video's first frame so the phone can be positioned on the real screen
         await loadFsVideo(next.video, 'beacon');
         fs.video.pause();
-        const changed = lastValues ? Object.keys(setup).filter((k) => setup[k] !== lastValues[k]) : Object.keys(setup);
-        const title = `${prefix}${camp ? camp.name : 'Campaign'} · ${baseline ? 'baseline pass (no beacon)' : `setup ${(p.setup ?? 0) + 1}/${nSetups}`}`;
-        if (!(await askSetup({ ...conditions(), ...setup }, { changed, title }))) { stopRequested = true; break; }
+        const changed = lastValues ? Object.keys(setup).filter((k) => String(setup[k]) !== String(lastValues[k])) : Object.keys(setup);
+        const moved = lastValues && 'distance_cm' in setup && String(setup.distance_cm) !== String(lastValues.distance_cm);
+        const title = `${moved ? `⚠ MOVE THE PHONE: ${lastValues.distance_cm} → ${setup.distance_cm} cm · ` : ''}${prefix}${camp ? camp.name : 'Campaign'} · ${baseline ? 'baseline pass (no beacon)' : `setup ${(p.setup ?? 0) + 1}/${nSetups}`}`;
+        if (!(await askSetup({ ...conditions(), ...setup }, { changed, title, prevValues: lastValues }))) { stopRequested = true; break; }
         lastSetup = setupKey(setup);
         lastValues = setup;
         state.lastSetup = lastSetup;
