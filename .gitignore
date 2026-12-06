@@ -23,3 +23,4 @@ experiments/videos/generated/
 
 # Local zip backups of experiment results
 experiments/backups/
+experiments/videos/_sources/
