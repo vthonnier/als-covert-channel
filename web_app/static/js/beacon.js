@@ -759,10 +759,28 @@
     $('k-stop').disabled = false;
     openFs();
     try {
-      for (let i = 0; i < ids.length && !stopRequested; i++) {
-        selectedCampaign = ids[i];
-        $('k-batch-info').textContent = `Batch ${i + 1}/${ids.length}`;
-        await campaignLoop(ids[i], `batch ${i + 1}/${ids.length} · `);
+      // play every campaign at the first distance, then every campaign at the next
+      // one, ...: the phone is moved once per distance, not once per campaign
+      const camps = [];
+      for (const id of ids) {
+        try { camps.push(await api(`/api/beacon/campaigns/${id}`)); } catch { camps.push({ campaign_id: id }); }
+      }
+      const dists = new Set();
+      camps.forEach((c) => {
+        const fx = (c.fixed_conditions || {}).distance_cm;
+        if (fx !== undefined) dists.add(Number(fx));
+        ((c.condition_sweep || {}).distance_cm || []).forEach((d) => dists.add(Number(d)));
+      });
+      const phases = [...[...dists].sort((a, b) => a - b).map((d) => ({ distance_cm: d })), null];
+      const state = {};
+      for (const only of phases) {
+        for (let i = 0; i < ids.length && !stopRequested; i++) {
+          selectedCampaign = ids[i];
+          const tag = only ? ` · ${only.distance_cm} cm` : '';
+          $('k-batch-info').textContent = `Batch ${i + 1}/${ids.length}${tag}`;
+          await campaignLoop(ids[i], `batch ${i + 1}/${ids.length}${tag} · `, only, state);
+        }
+        if (stopRequested) break;
       }
       if (!stopRequested) { $('k-batch-info').textContent = 'Batch complete'; showHud('Batch complete'); }
     } catch (err) {
@@ -931,16 +949,24 @@
   }
 
   // Play one campaign to the end (or until Stop). The fullscreen player must be open.
-  async function campaignLoop(campaignId, prefix = '') {
-    let lastSetup = null;
-    let lastValues = null;
+  // canonical setup string (key order independent): no prompt when nothing changed
+  const setupKey = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, String(o[k])]));
+
+  // only: restrict to setups matching these conditions (batch phases, e.g. one distance).
+  // state: shared across campaigns of a batch, so an unchanged setup is not asked again.
+  async function campaignLoop(campaignId, prefix = '', only = null, state = {}) {
+    let lastSetup = state.lastSetup || null;
+    let lastValues = state.lastValues || null;
     let camp = null;
     try { camp = await api(`/api/beacon/campaigns/${campaignId}`); } catch { /* keep going */ }
     const fixed = (camp && camp.fixed_conditions) || {};
     const nSetups = camp ? new Set(camp.points.map((pt) => pt.setup ?? 0)).size : 1;
     while (!stopRequested) {
-      const next = await api(`/api/beacon/campaigns/${campaignId}/next`);
-      if (next.done) { $('k-status').textContent = `${prefix}Campaign complete`; showHud(`${prefix}Campaign complete`); break; }
+      const next = await api(`/api/beacon/campaigns/${campaignId}/next${only ? `?only=${encodeURIComponent(JSON.stringify(only))}` : ''}`);
+      if (next.done) {
+        const msg = only ? `${prefix}done at ${Object.entries(only).map(([k, v]) => `${k}=${v}`).join(' ')}` : `${prefix}Campaign complete`;
+        $('k-status').textContent = msg; showHud(msg); break;
+      }
       if (!next.point) { showHud(`${prefix}Waiting for renders…`); $('k-status').textContent = 'Waiting for renders…'; await sleep(3000); continue; }
       const p = next.point;
       const label = Object.entries(p.values).map(([k, v]) => `${k}=${v}`).join(' ');
@@ -950,15 +976,17 @@
         : `${prefix}Running point #${p.index} (${label}), trial ${p.trials_done + 1}`;
       // a baseline pass may be asked in the campaign's REFERENCE setup (cross-setup test)
       const setup = baseline && next.baseline_conditions ? next.baseline_conditions : { ...fixed, ...(p.conditions || {}) };
-      if (Object.keys(setup).length && JSON.stringify(setup) !== lastSetup) {
+      if (Object.keys(setup).length && setupKey(setup) !== lastSetup) {
         // show the video's first frame so the phone can be positioned on the real screen
         await loadFsVideo(next.video, 'beacon');
         fs.video.pause();
         const changed = lastValues ? Object.keys(setup).filter((k) => setup[k] !== lastValues[k]) : Object.keys(setup);
         const title = `${prefix}${camp ? camp.name : 'Campaign'} · ${baseline ? 'baseline pass (no beacon)' : `setup ${(p.setup ?? 0) + 1}/${nSetups}`}`;
         if (!(await askSetup({ ...conditions(), ...setup }, { changed, title }))) { stopRequested = true; break; }
-        lastSetup = JSON.stringify(setup);
+        lastSetup = setupKey(setup);
         lastValues = setup;
+        state.lastSetup = lastSetup;
+        state.lastValues = lastValues;
       }
       if (baseline) {
         // measured baseline: reference pass of this content + setup (not a campaign trial)

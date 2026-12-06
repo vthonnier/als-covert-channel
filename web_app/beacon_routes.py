@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from typing import Any
 
@@ -244,9 +245,11 @@ def create_beacon_router(lab: BeaconLab) -> APIRouter:
         return st
 
     @r.get("/campaigns/{campaign_id}/next", summary="Next point to play")
-    async def campaign_next(campaign_id: str):
+    async def campaign_next(campaign_id: str, only: str = ""):
+        """``only``: JSON object of setup conditions (e.g. ``{"distance_cm": 35}``);
+        only points (and baseline passes) in a matching setup are returned."""
         try:
-            return lab.next_campaign_point(campaign_id)
+            return lab.next_campaign_point(campaign_id, json.loads(only) if only else None)
         except Exception as exc:
             raise _bad(exc) from exc
 

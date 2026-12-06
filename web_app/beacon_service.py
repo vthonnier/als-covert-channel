@@ -1227,12 +1227,23 @@ class BeaconLab:
         camp["trials_done"] = sum(min(n, p["trials_done"]) for p in camp["points"])
         return camp
 
-    def next_campaign_point(self, campaign_id: str) -> dict[str, Any] | None:
-        """Next point to play: ready, with the fewest trials (< trials_per_point)."""
+    def next_campaign_point(self, campaign_id: str, only: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        """Next point to play: ready, with the fewest trials (< trials_per_point).
+
+        ``only`` restricts to setups matching these conditions (e.g. one distance,
+        so a batch can play every campaign at 35 cm before moving the phone);
+        ``done`` then means "nothing left in that setup".
+        """
         camp = self.campaign_status(campaign_id)
         if not camp:
             raise ValueError("Unknown campaign")
-        todo = [p for p in camp["points"] if p["trials_done"] < camp["trials_per_point"]]
+        fixed_all = camp.get("fixed_conditions") or {}
+
+        def matches(setup: dict[str, Any]) -> bool:
+            return all(str(setup.get(k)) == str(v) for k, v in (only or {}).items())
+
+        todo = [p for p in camp["points"] if p["trials_done"] < camp["trials_per_point"]
+                and matches({**fixed_all, **(p.get("conditions") or {})})]
         if camp.get("condition_sweep") and todo:
             # physical sweep: finish the current setup before asking for the next one
             setup = min(p.get("setup", 0) for p in todo)
@@ -1254,6 +1265,8 @@ class BeaconLab:
                 candidates.append({**fixed, **camp["baseline_setup"]})
             candidates.append({**fixed, **(point.get("conditions") or {})})
             for setup in candidates:
+                if not matches(setup):  # reference setup elsewhere: done in its own phase
+                    continue
                 missing = n_passes - len(self.baseline_trials(key, setup))
                 if missing > 0:
                     need, bsetup = missing, setup
