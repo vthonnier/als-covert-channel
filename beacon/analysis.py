@@ -192,6 +192,7 @@ def analyze_capture(
             result["informed"] = informed_decode(
                 t, x, cfg, np.asarray(reference["luma"], dtype=float), float(reference["fps"]),
                 beacon_id, start_ts, tiles=reference.get("tiles"), tile_grid=reference.get("grid"),
+                envelope=reference.get("envelope"),
             )
         except Exception as exc:  # never lose the blind analysis
             result["informed"] = {"error": str(exc)}

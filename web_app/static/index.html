@@ -336,7 +336,9 @@
               <label>Preset
                 <select id="b-preset">
                   <option value="">— custom —</option>
-                  <option value="fsk_default">FSK, LOCK, checksum (default)</option>
+                  <option value="pn_adaptive">PN + adaptive beacon (recommended)</option>
+                  <option value="fsk_hi10_adaptive">FSK high tones, 10 s slots + adaptive beacon</option>
+                  <option value="fsk_default">FSK, LOCK, checksum (2026-11 default)</option>
                   <option value="fsk_legacy">FSK legacy (first experiments layout)</option>
                   <option value="pn_default">PN / BPSK, LOCK, checksum</option>
                   <option value="fast_test">Short test (FSK, 6 s slots)</option>
@@ -642,7 +644,7 @@
   <script src="/js/chart_manager.js?v=6"></script>
   <script src="/js/app.js?v=6"></script>
   <script src="/js/transmitter.js?v=16"></script>
-  <script src="/js/beacon.js?v=18"></script>
+  <script src="/js/beacon.js?v=19"></script>
 </body>
 </html>
 
