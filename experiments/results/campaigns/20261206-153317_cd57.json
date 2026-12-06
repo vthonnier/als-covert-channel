@@ -1,0 +1,359 @@
+{
+ "campaign_id": "20261206-153317_cd57",
+ "name": "E10 fast ID on real video \u00d7 amplitude \u00b7 06/12 15:33",
+ "created": 1796538797.0908036,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 6,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 5,
+  "margin_s": 0.8,
+  "lock_s": 4,
+  "gap_s": 1.5,
+  "lead_s": 2,
+  "tail_s": 1,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+  "source": "bbb_3min.mp4",
+  "gray_level": 160,
+  "beacon_id": 228,
+  "build_reference": true
+ },
+ "sweep": {
+  "amplitude_pct": [
+   3,
+   6,
+   10
+  ]
+ },
+ "condition_sweep": {
+  "distance_cm": [
+   35,
+   55,
+   75
+  ]
+ },
+ "fixed_conditions": {
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "room_light": "ambient"
+ },
+ "description": "A6 + A3. Fast 8-FSK (28 s) on a real clip at 3/6/10 %, 35/55/75 cm, steady ambient light, 5 trials/point, baselines in each setup + reference setup 35 cm. Does a stronger beacon bring back the range E6 lost beyond 35 cm, on real footage?",
+ "baseline_passes": 1,
+ "baseline_setup": {
+  "distance_cm": 35
+ },
+ "trials_per_point": 5,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 3,
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_071dea83",
+   "duration_s": 28.5
+  },
+  {
+   "index": 1,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 6,
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_04a9ef43",
+   "duration_s": 28.5
+  },
+  {
+   "index": 2,
+   "setup": 0,
+   "values": {
+    "amplitude_pct": 10,
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 10,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a10_bbb_3min_aff6f0b6",
+   "duration_s": 28.5
+  },
+  {
+   "index": 3,
+   "setup": 1,
+   "values": {
+    "amplitude_pct": 3,
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_071dea83",
+   "duration_s": 28.5
+  },
+  {
+   "index": 4,
+   "setup": 1,
+   "values": {
+    "amplitude_pct": 6,
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_04a9ef43",
+   "duration_s": 28.5
+  },
+  {
+   "index": 5,
+   "setup": 1,
+   "values": {
+    "amplitude_pct": 10,
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 10,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a10_bbb_3min_aff6f0b6",
+   "duration_s": 28.5
+  },
+  {
+   "index": 6,
+   "setup": 2,
+   "values": {
+    "amplitude_pct": 3,
+    "distance_cm": 75
+   },
+   "conditions": {
+    "distance_cm": 75
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_071dea83",
+   "duration_s": 28.5
+  },
+  {
+   "index": 7,
+   "setup": 2,
+   "values": {
+    "amplitude_pct": 6,
+    "distance_cm": 75
+   },
+   "conditions": {
+    "distance_cm": 75
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_04a9ef43",
+   "duration_s": 28.5
+  },
+  {
+   "index": 8,
+   "setup": 2,
+   "values": {
+    "amplitude_pct": 10,
+    "distance_cm": 75
+   },
+   "conditions": {
+    "distance_cm": 75
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 10,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a10_bbb_3min_aff6f0b6",
+   "duration_s": 28.5
+  }
+ ]
+}

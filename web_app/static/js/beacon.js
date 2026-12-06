@@ -572,30 +572,54 @@
       sweep: {}, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
     { id: 'E8', name: 'E8 real video: LOCK vs content-sync over distance', base: VIDEO_BASE, realSource: true,
       desc: 'Real footage swept in distance: blind LOCK (added tone preamble) vs video-aware content-sync (correlate the known luminance, no added signal). Shows the content sync still finds the frame where the LOCK fails. Amplitude 3/6/10 % (3 % is stealthy; higher = visible upper bound). Compares all 3 decoders (known / LOCK / content-aware) per trial.',
-      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 2 },
+      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 2 },
     // ---- batch of 2026-12 (docs/NEXT_STEPS.md): real footage only, best pipeline.
     // Every trial is decoded blind (known start + LOCK), video-aware (content sync,
     // tile footprint) and with the measured baseline, both from its own setup and
     // from the experiment's REFERENCE setup (cross-setup: does a baseline recorded
     // elsewhere still work?). Baseline passes are recorded by the runner itself.
     { id: 'E7b', name: 'E7b real video extended', base: VIDEO_BASE, dynamicSource: true, realOnly: true, estSources: 3,
-      baselinePasses: 1, batch: true,
-      desc: 'B3. E7 with n = 10 per point, every real clip in experiments/videos/ (no gray), amplitude 3 % (as E7) and 6 %, 5 cm, lamp off. One baseline pass per clip.',
-      sweep: { amplitude_pct: [3, 6] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 10 },
-    { id: 'E9', name: 'E9 measured baseline across setups', base: VIDEO_BASE, realSource: true, baselinePasses: 1,
-      // reference at 35 cm, lamp ON: the sensor sees most of the screen (5 cm only sees a
-      // patch, a poor whole-frame model) and the room is lit, as in a real viewing setting
-      baselineSetup: { distance_cm: 35, room_light: 'on' }, batch: true,
-      desc: 'B4 + A1. Real clip at 3 %, 5/35/55 cm × lamp off/on. Baseline passes in the REFERENCE setup (35 cm, lamp on) and in each tested setup: every trial is decoded with the theoretical model, its own setup baseline and the reference setup baseline (cross-setup). Does a baseline survive a change of distance / lighting?',
-      sweep: { amplitude_pct: [3] }, csweep: { distance_cm: [5, 35, 55], room_light: ['off', 'on'] }, fixed: { angle_deg: 0, flashlight_level: 0 }, n: 3 },
+      baselinePasses: 1,
+      desc: 'B3. E7 with n = 10 per point, every real clip in experiments/videos/ (no gray), amplitude 3 % (as E7) and 6 %, 5 cm, steady ambient light. One baseline pass per clip.',
+      sweep: { amplitude_pct: [3, 6] }, csweep: { distance_cm: [5] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 10 },
+    { id: 'E9', name: 'E9 measured baseline across distances', base: VIDEO_BASE, realSource: true, baselinePasses: 1,
+      // reference at 35 cm: the sensor sees most of the screen (5 cm only sees a patch,
+      // a poor whole-frame model). Room always in its steady ambient light (no lamp-off
+      // condition: the real setup is never dark, and that light does not flicker).
+      baselineSetup: { distance_cm: 35 },
+      desc: 'B4 + A1. Real clip at 3 %, 5/35/55 cm, steady ambient light, 5 trials/point. Baseline passes in the REFERENCE setup (35 cm) and in each tested setup: every trial is decoded with the theoretical model, its own setup baseline and the reference setup baseline (cross-setup). Does a baseline survive a change of distance?',
+      sweep: { amplitude_pct: [3] }, csweep: { distance_cm: [5, 35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 5 },
     { id: 'E10', name: 'E10 fast ID on real video × amplitude', base: FAST_REAL, realSource: true, baselinePasses: 1,
-      baselineSetup: { distance_cm: 35 }, batch: true,
-      desc: 'A6 + A3. Fast 8-FSK (28 s) on a real clip at 3/6/10 %, 35/55/75 cm, lamp off, 5 trials/point, baselines in each setup + reference setup 35 cm. Does a stronger beacon bring back the range E6 lost beyond 35 cm, on real footage?',
-      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 5 },
+      baselineSetup: { distance_cm: 35 },
+      desc: 'A6 + A3. Fast 8-FSK (28 s) on a real clip at 3/6/10 %, 35/55/75 cm, steady ambient light, 5 trials/point, baselines in each setup + reference setup 35 cm. Does a stronger beacon bring back the range E6 lost beyond 35 cm, on real footage?',
+      sweep: { amplitude_pct: [3, 6, 10] }, csweep: { distance_cm: [35, 55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 5 },
     { id: 'E11', name: 'E11 fast ID on real video × repetitions', base: FAST_REAL, realSource: true, baselinePasses: 1,
-      baselineSetup: { distance_cm: 55 }, batch: true,
-      desc: 'A5 + A6. Fast 8-FSK on a real clip at 6 %, frame sent once vs 3 times (soft-combined), 55/75 cm, lamp off, 5 trials/point: time traded for range.',
-      sweep: { repeats: [1, 3] }, csweep: { distance_cm: [55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'off' }, n: 5 },
+      baselineSetup: { distance_cm: 55 },
+      desc: 'A5 + A6. Fast 8-FSK on a real clip at 6 %, frame sent once vs 3 times (soft-combined), 55/75 cm, steady ambient light, 5 trials/point: time traded for range.',
+      sweep: { repeats: [1, 3] }, csweep: { distance_cm: [55, 75] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 5 },
+    // ---- batch of 2026-12-06 b (docs/BITRATE_LEVERS.md): every real clip in
+    // experiments/videos/ (run experiments/code/fetch_clips.py first), steady ambient
+    // light, 35-55 cm (~1-1.5x the 14" diagonal). Order matters: E15 ends with the
+    // display's content-adaptive brightness OFF, the following campaigns keep it off.
+    { id: 'E15', name: 'E15 display content-adaptive brightness on/off', base: VIDEO_BASE, realSource: true,
+      baselinePasses: 1, batch: true,
+      desc: 'Lever L1. The model residual on real video is ~10x the sensor floor and mostly a per-scene gain error: does the laptop adapt its backlight to the content (Windows "content adaptive brightness" / Intel DPST / AMD Vari-Bright)? 4-FSK 20 s, 3 %, 35 cm, CABC on then off, 3 trials + 1 reference pass each. Compare the residual and the success rate.',
+      sweep: {}, csweep: { cabc: ['on', 'off'] }, fixed: { distance_cm: 35, angle_deg: 0, flashlight_level: 0, room_light: 'ambient' }, n: 3 },
+    { id: 'E12', name: 'E12 multi-clip: current best pipeline', base: VIDEO_BASE, dynamicSource: true, realOnly: true, estSources: 5,
+      baselinePasses: 1, baselineSetup: { distance_cm: 35 }, batch: true,
+      desc: 'Does E9 hold on other content? 4-FSK 20 s slots at 3 %, every real clip (bright / dark / fast-cut / static + BBB), 35 and 55 cm, 3 trials per point + 1 reference pass per clip and distance (noise floor per clip for capacity_analysis.py).',
+      sweep: {}, csweep: { distance_cm: [35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
+    { id: 'E13', name: 'E13 tone placement: low vs high tones, 10 s slots', base: { ...VIDEO_BASE, amplitude_pct: 3, slot_s: 10, margin_s: 1 },
+      dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+      desc: 'Lever L3. The content residual is red (5-10x more power at 0.3-0.5 Hz than at 1-2.5 Hz): move the 4 tones up (1.1/1.5/1.9/2.3 Hz instead of 0.5/0.8/1.1/1.4) and halve the slot (63 s frame instead of 113 s). 3 % (simulation with the measured residual shape: high tones 11/12, low tones 2/12), every clip, 35 and 55 cm, 2 trials per point.',
+      sweep: { freqs: ['0.5,0.8,1.1,1.4', '1.1,1.5,1.9,2.3'] }, csweep: { distance_cm: [35, 55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 2 },
+    { id: 'E14', name: 'E14 coherent PN/BPSK vs FSK on real video', base: { ...VIDEO_BASE, amplitude_pct: 3, slot_s: 10, margin_s: 1, freqs: '1.1,1.5,1.9,2.3', chip_rate: 2.5, pn_length: 15 },
+      dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+      desc: 'Lever L4 (first step). Spread-spectrum BPSK (PN 15 chips at 2.5 Hz, 6 s/bit, coherent: the content sync gives the phase) vs the high-tone 4-FSK of E13, same amplitude 3 %, every clip, 55 cm (simulation: PN 12/12 in a 73 s frame), 3 trials per point.',
+      sweep: { scheme: ['fsk', 'pn'] }, csweep: { distance_cm: [55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
+    { id: 'E16', name: 'E16 fast 8-FSK × 3 repetitions on every clip', base: { ...FAST_REAL, repeats: 3 }, dynamicSource: true, realOnly: true, estSources: 5, batch: true,
+      desc: 'E11 on other content: fast 8-FSK 6 %, frame sent 3 times (85.5 s, soft-combined), every clip, 55 cm, 3 trials. Separates the repetition gain from the brighter BBB segment.',
+      sweep: {}, csweep: { distance_cm: [55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
   ];
   const TRIAL_OVERHEAD_S = 8; // settle + tail + save
 
@@ -692,12 +716,12 @@
   // Create every checked experiment at once (renders queued), then run them back
   // to back in one fullscreen session: the operator only answers setup prompts.
   function renderBatch() {
-    const saved = store.get('lab.batch.sel', null);
+    const saved = store.get('lab.batch.sel.v2', null);
     $('k-batch-list').innerHTML = EXPERIMENTS.filter((e) => e.batch).map((e) => `<label class="batch-item">
       <input type="checkbox" data-batch="${e.id}" ${!saved || saved.includes(e.id) ? 'checked' : ''}> ${esc(e.name)} · ≈ ${expMinutes(e)} min</label>`).join('');
     const update = () => {
       const sel = [...document.querySelectorAll('[data-batch]:checked')].map((c) => c.dataset.batch);
-      store.set('lab.batch.sel', sel);
+      store.set('lab.batch.sel.v2', sel);
       const total = EXPERIMENTS.filter((e) => sel.includes(e.id)).reduce((a, e) => a + expMinutes(e), 0);
       $('k-batch-info').textContent = `${sel.length} experiments · ≈ ${Math.round(total / 6) / 10} h of playback`;
     };
@@ -706,7 +730,7 @@
   }
 
   async function createBatch() {
-    const sel = store.get('lab.batch.sel', []);
+    const sel = store.get('lab.batch.sel.v2', []);
     if (!sel.length) return alert('Select at least one experiment');
     if (!confirm(`Create ${sel.length} campaigns and queue their renders?\n\nUnfinished campaigns of the same experiments are resumed, not duplicated.`)) return;
     const ids = [];
@@ -785,9 +809,14 @@
         : `iPhone flashlight <b>ON, level ${esc(v)}/4</b> (Control Center), aimed at the light sensor from the front-side (~45°), out of the screen's light path. Do not move the iPhone.`;
     }
     if (key === 'room_light') {
+      if (v === 'ambient') return 'Room in its usual <b>steady ambient light</b> (small light on, no flicker).';
       return v === 'on' ? 'Ceiling lamp <b>ON</b>.' : 'Ceiling lamp <b>OFF</b> (its LED flicker lands on the beacon tones).';
     }
     if (key === 'screen_brightness_pct') return `Screen brightness <b>${esc(v)} %</b>.`;
+    if (key === 'cabc') {
+      return v === 'on' ? 'Display <b>content-adaptive brightness ON</b> (Windows default): Settings → System → Display → Brightness → "Change brightness based on content" = Always.'
+        : 'Display <b>content-adaptive brightness OFF</b>: Settings → System → Display → Brightness → "Change brightness based on content" = Off (and Intel Graphics Command Center → Display → Power → "Display Power Savings" off, if present).';
+    }
     return `${esc(key)} = <b>${esc(v)}</b>`;
   }
 
@@ -800,7 +829,7 @@
     const diagIn = Number(values.screen_diag_in) || parseFloat($('c-screen-in').value) || 0;
     $('lab-fs-prompt-title').textContent = info.title || 'Change the setup';
     $('lab-fs-prompt-body').innerHTML = [...changed].filter((k) => k in values).map((k) => `${esc(k)} = ${esc(values[k])}`).join(' · ') || 'Check the setup';
-    const keys = ['distance_cm', 'angle_deg', 'flashlight_level', 'room_light'].filter((k) => k in values);
+    const keys = ['distance_cm', 'angle_deg', 'flashlight_level', 'room_light', 'cabc'].filter((k) => k in values);
     $('lab-fs-prompt-steps').innerHTML = keys.map((k) => `<li class="${changed.has(k) ? 'changed' : ''}">${setupLine(k, values[k], diagIn)}</li>`).join('')
       + '<li>Keep your hands and body out of the screen light, then wait until the lux below is stable.</li>';
     promptHist.length = 0;

@@ -53,12 +53,16 @@ runner (setup de référence d'abord, puis chaque setup).
 | Preset | Couvre | Plan | Baseline (réf.) |
 |---|---|---|---|
 | E7b | B3 | tous les clips réels × 3/6 % × 5 cm, n = 10 | 1 passe / clip |
-| E9 | B4 + A1 | 3 % × 5/35/55 cm × lampe off/on, n = 3 | 35 cm lampe on |
+| E9 | B4 + A1 | 3 % × 5/35/55 cm, n = 5 | 35 cm |
 | E10 | A6 + A3 | 8-FSK rapide × 3/6/10 % × 35/55/75 cm, n = 5 | 35 cm |
 | E11 | A5 + A6 | 8-FSK rapide 6 % × 1 vs 3 répétitions × 55/75 cm, n = 5 | 55 cm |
 
 « 📦 Create batch » crée les campagnes cochées (ou reprend celles qui ne sont
 pas finies), « ▶ Run batch » les enchaîne dans une seule session plein écran.
+Éclairage (2026-12-06) : plus de condition « lampe off ». Le vrai setup a toujours
+une petite lumière ambiante stable (sans scintillement), jamais le noir : toutes les
+campagnes du batch (et E8) utilisent `room_light: 'ambient'`.
+
 Hors batch : B2 (E6 lampe OFF, vidéo grise) n'est plus prioritaire, B5
 (perception) ne se mesure pas au téléphone. E8 n'est dans aucun résultat
 trouvé (ni le repo ni la copie locale) : à confirmer avant de l'ajouter.

@@ -1,0 +1,66 @@
+campaign_id,campaign,amplitude_pct,distance_cm,source,method,n,id_ok,id_ok_checksum,unit_error_rate,median_residual_pct,median_lux,repeats
+20261206-153311_42e7,E7b real video extended,3,5,bbb_3min.mp4,known_start,10,0,0,0.78,,164.95999999999998,
+20261206-153311_42e7,E7b real video extended,3,5,bbb_3min.mp4,informed,10,4,0,0.32,8.67,164.95999999999998,
+20261206-153311_42e7,E7b real video extended,3,5,bbb_3min.mp4,measured,10,10,7,0.06,7.99,164.95999999999998,
+20261206-153311_42e7,E7b real video extended,6,5,bbb_3min.mp4,known_start,10,0,0,0.5,,165.44,
+20261206-153311_42e7,E7b real video extended,6,5,bbb_3min.mp4,informed,10,10,10,0.0,8.87,165.44,
+20261206-153311_42e7,E7b real video extended,6,5,bbb_3min.mp4,measured,10,10,10,0.0,8.25,165.44,
+20261206-153314_28d1,E9 measured baseline across distances,3,35,,known_start,5,0,0,0.6,,73.36,
+20261206-153314_28d1,E9 measured baseline across distances,3,35,,informed,5,4,4,0.04,4.86,73.36,
+20261206-153314_28d1,E9 measured baseline across distances,3,35,,measured,5,3,3,0.08,5.63,73.36,
+20261206-153314_28d1,E9 measured baseline across distances,3,5,,known_start,5,0,0,0.76,,163.82,
+20261206-153314_28d1,E9 measured baseline across distances,3,5,,informed,5,1,1,0.16,7.13,163.82,
+20261206-153314_28d1,E9 measured baseline across distances,3,5,,measured,5,3,3,0.08,8.34,163.82,
+20261206-153314_28d1,E9 measured baseline across distances,3,5,,measured_cross,5,0,0,0.48,20.12,163.82,
+20261206-153314_28d1,E9 measured baseline across distances,3,55,,known_start,5,0,0,0.6,,44.21,
+20261206-153314_28d1,E9 measured baseline across distances,3,55,,informed,5,3,3,0.08,5.75,44.21,
+20261206-153314_28d1,E9 measured baseline across distances,3,55,,measured,5,2,2,0.12,5.0,44.21,
+20261206-153314_28d1,E9 measured baseline across distances,3,55,,measured_cross,5,0,0,0.2,7.77,44.21,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,35,,known_start,5,0,0,0.4,,36.95,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,35,,lock,1,0,0,0.5,,36.95,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,35,,informed,5,3,3,0.1,6.13,36.95,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,35,,measured,5,3,3,0.15,5.93,36.95,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,55,,known_start,5,0,0,0.35,,24.81,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,55,,informed,5,1,1,0.3,9.44,24.81,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,55,,measured,5,1,1,0.35,5.99,24.81,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,55,,measured_cross,5,1,1,0.3,9.23,24.81,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,75,,known_start,5,0,0,0.7,,18.87,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,75,,informed,5,0,0,0.65,9.81,18.87,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,75,,measured,5,0,0,0.85,6.01,18.87,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,10,75,,measured_cross,5,0,0,0.7,10.49,18.87,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,35,,known_start,5,0,0,0.65,,37.25,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,35,,informed,5,0,0,0.7,6.1,37.25,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,35,,measured,5,0,0,0.6,4.64,37.25,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,55,,known_start,5,0,0,0.85,,25.11,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,55,,informed,5,0,0,0.9,10.03,25.11,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,55,,measured,5,0,0,0.8,5.15,25.11,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,55,,measured_cross,5,0,0,0.7,8.17,25.11,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,75,,known_start,5,0,0,0.95,,19.01,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,75,,informed,5,0,0,0.95,10.75,19.01,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,75,,measured,5,0,0,0.85,5.8,19.01,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,3,75,,measured_cross,5,0,0,0.75,9.89,19.01,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,35,,known_start,5,0,0,0.5,,37.34,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,35,,informed,5,1,1,0.2,5.58,37.34,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,35,,measured,5,1,1,0.3,5.03,37.34,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,55,,known_start,5,0,0,0.6,,25.07,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,55,,informed,5,0,0,0.6,8.08,25.07,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,55,,measured,5,0,0,0.5,5.74,25.07,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,55,,measured_cross,5,0,0,0.6,8.24,25.07,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,75,,known_start,5,0,0,0.55,,19.01,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,75,,informed,5,0,0,0.7,13.68,19.01,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,75,,measured,5,0,0,0.8,5.89,19.01,
+20261206-153317_cd57,E10 fast ID on real video × amplitude,6,75,,measured_cross,5,0,0,0.55,10.35,19.01,
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,55,,known_start,5,0,0,0.6,,25.49,1
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,55,,informed,5,0,0,0.5,15.28,25.49,1
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,55,,measured,5,1,1,0.4,6.63,25.49,1
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,55,,known_start,5,0,0,0.633,,43.29,3
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,55,,informed,5,5,5,0.25,7.24,43.29,3
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,55,,measured,5,1,1,0.417,7.39,43.29,3
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,75,,known_start,5,0,0,0.8,,19.35,1
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,75,,informed,5,0,0,0.85,14.09,19.35,1
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,75,,measured,5,0,0,0.8,6.92,19.35,1
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,75,,measured_cross,5,1,0,0.6,8.15,19.35,1
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,75,,known_start,5,0,0,0.75,,29.66,3
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,75,,informed,5,2,2,0.417,9.52,29.66,3
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,75,,measured,5,0,0,0.683,7.13,29.66,3
+20261206-153320_f76b,E11 fast ID on real video × repetitions,,75,,measured_cross,5,1,1,0.567,8.44,29.66,3
