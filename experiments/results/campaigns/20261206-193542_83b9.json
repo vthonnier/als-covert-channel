@@ -1,0 +1,394 @@
+{
+ "campaign_id": "20261206-193542_83b9",
+ "name": "E12 multi-clip: current best pipeline \u00b7 06/12 19:35",
+ "created": 1796553342.8199794,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 3,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 20,
+  "margin_s": 1,
+  "lock_s": 6,
+  "gap_s": 2,
+  "lead_s": 3,
+  "tail_s": 2,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.5,0.8,1.1,1.4",
+  "source": "__gray__",
+  "gray_level": 160,
+  "beacon_id": 228,
+  "build_reference": true
+ },
+ "sweep": {
+  "source": [
+   "bbb_3min.mp4",
+   "clip_bright_big_buck_bunny.mp4",
+   "clip_dark_tears_of_steel.mp4",
+   "clip_fastcut_elephants_dream.mp4",
+   "clip_static_sintel.mp4"
+  ]
+ },
+ "condition_sweep": {
+  "distance_cm": [
+   35,
+   55
+  ]
+ },
+ "fixed_conditions": {
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "room_light": "ambient",
+  "cabc": "off"
+ },
+ "description": "Does E9 hold on other content? 4-FSK 20 s slots at 3 %, every real clip (bright / dark / fast-cut / static + BBB), 35 and 55 cm, 3 trials per point + 1 reference pass per clip and distance (noise floor per clip for capacity_analysis.py).",
+ "baseline_passes": 1,
+ "baseline_setup": {
+  "distance_cm": 35
+ },
+ "trials_per_point": 3,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "source": "bbb_3min.mp4",
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_17f869a0",
+   "duration_s": 113.0
+  },
+  {
+   "index": 1,
+   "setup": 0,
+   "values": {
+    "source": "clip_bright_big_buck_bunny.mp4",
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "clip_bright_big_buck_bunny.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_clip_bright_big__a79af04a",
+   "duration_s": 113.0
+  },
+  {
+   "index": 2,
+   "setup": 0,
+   "values": {
+    "source": "clip_dark_tears_of_steel.mp4",
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "clip_dark_tears_of_steel.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_clip_dark_tears__abc04bf5",
+   "duration_s": 113.0
+  },
+  {
+   "index": 3,
+   "setup": 0,
+   "values": {
+    "source": "clip_fastcut_elephants_dream.mp4",
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "clip_fastcut_elephants_dream.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_clip_fastcut_ele_b80f45b7",
+   "duration_s": 113.0
+  },
+  {
+   "index": 4,
+   "setup": 0,
+   "values": {
+    "source": "clip_static_sintel.mp4",
+    "distance_cm": 35
+   },
+   "conditions": {
+    "distance_cm": 35
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "clip_static_sintel.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_clip_static_sint_75ddcc40",
+   "duration_s": 113.0
+  },
+  {
+   "index": 5,
+   "setup": 1,
+   "values": {
+    "source": "bbb_3min.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_17f869a0",
+   "duration_s": 113.0
+  },
+  {
+   "index": 6,
+   "setup": 1,
+   "values": {
+    "source": "clip_bright_big_buck_bunny.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "clip_bright_big_buck_bunny.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_clip_bright_big__a79af04a",
+   "duration_s": 113.0
+  },
+  {
+   "index": 7,
+   "setup": 1,
+   "values": {
+    "source": "clip_dark_tears_of_steel.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "clip_dark_tears_of_steel.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_clip_dark_tears__abc04bf5",
+   "duration_s": 113.0
+  },
+  {
+   "index": 8,
+   "setup": 1,
+   "values": {
+    "source": "clip_fastcut_elephants_dream.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "clip_fastcut_elephants_dream.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_clip_fastcut_ele_b80f45b7",
+   "duration_s": 113.0
+  },
+  {
+   "index": 9,
+   "setup": 1,
+   "values": {
+    "source": "clip_static_sintel.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "clip_static_sintel.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_clip_static_sint_75ddcc40",
+   "duration_s": 113.0
+  }
+ ]
+}
