@@ -1,0 +1,226 @@
+{
+ "campaign_id": "20261206-193553_afa2",
+ "name": "E16 fast 8-FSK \u00d7 3 repetitions on every clip \u00b7 06/12 19:35",
+ "created": 1796553353.0656393,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 6,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 5,
+  "margin_s": 0.8,
+  "lock_s": 4,
+  "gap_s": 1.5,
+  "lead_s": 2,
+  "tail_s": 1,
+  "id_bits": 8,
+  "repeats": 3,
+  "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+  "source": "__gray__",
+  "gray_level": 160,
+  "beacon_id": 228,
+  "build_reference": true
+ },
+ "sweep": {
+  "source": [
+   "bbb_3min.mp4",
+   "clip_bright_big_buck_bunny.mp4",
+   "clip_dark_tears_of_steel.mp4",
+   "clip_fastcut_elephants_dream.mp4",
+   "clip_static_sintel.mp4"
+  ]
+ },
+ "condition_sweep": {
+  "distance_cm": [
+   55
+  ]
+ },
+ "fixed_conditions": {
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "room_light": "ambient",
+  "cabc": "off"
+ },
+ "description": "E11 on other content: fast 8-FSK 6 %, frame sent 3 times (85.5 s, soft-combined), every clip, 55 cm, 3 trials. Separates the repetition gain from the brighter BBB segment.",
+ "baseline_passes": 0,
+ "baseline_setup": {},
+ "trials_per_point": 3,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "source": "bbb_3min.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 3,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_bbb_3min_f9f03e1d",
+   "duration_s": 85.5
+  },
+  {
+   "index": 1,
+   "setup": 0,
+   "values": {
+    "source": "clip_bright_big_buck_bunny.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 3,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "clip_bright_big_buck_bunny.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_clip_bright_big__3f4caffb",
+   "duration_s": 85.5
+  },
+  {
+   "index": 2,
+   "setup": 0,
+   "values": {
+    "source": "clip_dark_tears_of_steel.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 3,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "clip_dark_tears_of_steel.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_clip_dark_tears__fb138eb1",
+   "duration_s": 85.5
+  },
+  {
+   "index": 3,
+   "setup": 0,
+   "values": {
+    "source": "clip_fastcut_elephants_dream.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 3,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "clip_fastcut_elephants_dream.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_clip_fastcut_ele_739c5c84",
+   "duration_s": 85.5
+  },
+  {
+   "index": 4,
+   "setup": 0,
+   "values": {
+    "source": "clip_static_sintel.mp4",
+    "distance_cm": 55
+   },
+   "conditions": {
+    "distance_cm": 55
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 6,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 5,
+    "margin_s": 0.8,
+    "lock_s": 4,
+    "gap_s": 1.5,
+    "lead_s": 2,
+    "tail_s": 1,
+    "id_bits": 8,
+    "repeats": 3,
+    "freqs": "0.4,0.6,0.8,1.0,1.2,1.4,1.6,1.8",
+    "source": "clip_static_sintel.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a6_clip_static_sint_68432e95",
+   "duration_s": 85.5
+  }
+ ]
+}

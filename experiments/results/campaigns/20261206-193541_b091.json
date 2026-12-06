@@ -1,0 +1,118 @@
+{
+ "campaign_id": "20261206-193541_b091",
+ "name": "E15 display content-adaptive brightness on/off \u00b7 06/12 19:35",
+ "created": 1796553341.4571495,
+ "base_params": {
+  "scheme": "fsk",
+  "amplitude_pct": 3,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 20,
+  "margin_s": 1,
+  "lock_s": 6,
+  "gap_s": 2,
+  "lead_s": 3,
+  "tail_s": 2,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.5,0.8,1.1,1.4",
+  "source": "bbb_3min.mp4",
+  "gray_level": 160,
+  "beacon_id": 228,
+  "build_reference": true
+ },
+ "sweep": {},
+ "condition_sweep": {
+  "cabc": [
+   "on",
+   "off"
+  ]
+ },
+ "fixed_conditions": {
+  "distance_cm": 35,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "room_light": "ambient"
+ },
+ "description": "Lever L1. The model residual on real video is ~10x the sensor floor and mostly a per-scene gain error: does the laptop adapt its backlight to the content (Windows \"content adaptive brightness\" / Intel DPST / AMD Vari-Bright)? 4-FSK 20 s, 3 %, 35 cm, CABC on then off, 3 trials + 1 reference pass each. Compare the residual and the success rate.",
+ "baseline_passes": 1,
+ "baseline_setup": {},
+ "trials_per_point": 3,
+ "conditions": {
+  "distance_cm": 3,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": ""
+ },
+ "points": [
+  {
+   "index": 0,
+   "setup": 0,
+   "values": {
+    "cabc": "on"
+   },
+   "conditions": {
+    "cabc": "on"
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_17f869a0",
+   "duration_s": 113.0
+  },
+  {
+   "index": 1,
+   "setup": 1,
+   "values": {
+    "cabc": "off"
+   },
+   "conditions": {
+    "cabc": "off"
+   },
+   "params": {
+    "scheme": "fsk",
+    "amplitude_pct": 3,
+    "preamble": true,
+    "checksum": true,
+    "slot_s": 20,
+    "margin_s": 1,
+    "lock_s": 6,
+    "gap_s": 2,
+    "lead_s": 3,
+    "tail_s": 2,
+    "id_bits": 8,
+    "repeats": 1,
+    "freqs": "0.5,0.8,1.1,1.4",
+    "source": "bbb_3min.mp4",
+    "gray_level": 160,
+    "beacon_id": 228,
+    "build_reference": true
+   },
+   "beacon_id": 228,
+   "video_id": "fsk_id228_a3_bbb_3min_17f869a0",
+   "duration_s": 113.0
+  }
+ ]
+}
