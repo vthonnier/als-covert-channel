@@ -1,0 +1,826 @@
+{
+ "trial_id": "20261207-011114_pn_id228_a3_clip_fastcut_ele_cc526277_4e64",
+ "video_id": "pn_id228_a3_clip_fastcut_ele_cc526277",
+ "variant": "beacon",
+ "content_key": "9b9e26590821",
+ "beacon_id": 228,
+ "campaign_id": "20261207-004317_7a97",
+ "point": {
+  "source": "clip_fastcut_elephants_dream.mp4",
+  "distance_cm": 35
+ },
+ "point_index": 3,
+ "params": {
+  "scheme": "pn",
+  "amplitude_pct": 3,
+  "preamble": true,
+  "checksum": true,
+  "slot_s": 20,
+  "margin_s": 1,
+  "lock_s": 6,
+  "gap_s": 2,
+  "lead_s": 3,
+  "tail_s": 2,
+  "id_bits": 8,
+  "repeats": 1,
+  "freqs": "0.5,0.8,1.1,1.4",
+  "adaptive": "boost",
+  "start_mode": "brightest",
+  "source": "clip_fastcut_elephants_dream.mp4",
+  "gray_level": 160,
+  "beacon_id": 228,
+  "build_reference": true,
+  "chip_rate": 2.5,
+  "pn_length": 15,
+  "adaptive_target_luma": 0.3,
+  "adaptive_max_pct": 12,
+  "adaptive_window_s": 2
+ },
+ "config": {
+  "scheme": "pn",
+  "amplitude": 0.03,
+  "id_bits": 8,
+  "checksum": true,
+  "repeats": 1,
+  "lead_s": 3,
+  "tail_s": 2,
+  "preamble": true,
+  "lock_freq": 1.0,
+  "lock_s": 6,
+  "lock_amplitude": null,
+  "gap_s": 2,
+  "freqs": [
+   0.5,
+   0.8,
+   1.1,
+   1.4
+  ],
+  "slot_s": 20,
+  "margin_s": 1,
+  "chip_rate": 2.5,
+  "pn_length": 15
+ },
+ "conditions": {
+  "distance_cm": 35,
+  "angle_deg": 0,
+  "flashlight_level": 0,
+  "screen_diag_in": 14,
+  "screen_brightness_pct": 100,
+  "display": "",
+  "phone": "",
+  "ambient": "",
+  "notes": "",
+  "room_light": "ambient",
+  "cabc": "off"
+ },
+ "input_source": "device",
+ "sensor_name": "TMD49XX lux Sensor (AMS, Inc.)",
+ "status": "done",
+ "armed_ts": 1796573474.0077078,
+ "start_ts": 1796573477.0597177,
+ "stopped_ts": 1796573552.5749185,
+ "video": {
+  "video": {
+   "file": "pn_id228_a3_clip_fastcut_ele_cc526277.mp4",
+   "reference_file": "pn_id228_a3_clip_fastcut_ele_cc526277_ref.mp4",
+   "width": 1280,
+   "height": 720,
+   "fps": 30.0,
+   "frames": 2190,
+   "duration_s": 73.0
+  },
+  "source": {
+   "kind": "file",
+   "path": "C:\\Users\\virgi\\Projects\\school\\KAIST_3A\\IS593_IoT_Security\\experiments\\videos\\clip_fastcut_elephants_dream.mp4",
+   "name": "clip_fastcut_elephants_dream.mp4",
+   "gray_level": null,
+   "start_s": 94.0,
+   "info": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "duration": 180.0,
+    "codec": "h264"
+   }
+  },
+  "summary": {
+   "scheme": "pn",
+   "amplitude_pct": 3.0,
+   "lock_amplitude_pct": 5.0,
+   "id_bits": 8,
+   "n_units": 10,
+   "unit_s": 6.0,
+   "frame_s": 73.0,
+   "total_s": 73.0,
+   "data_start_s": 11.0,
+   "bitrate_bps": 0.1096
+  },
+  "analysis": {
+   "mean_luma": 0.13881,
+   "min_luma": 0.0,
+   "content_interference": 1.9976,
+   "content_interference_max": 9.1263,
+   "realized_amplitude": 0.072929,
+   "realized_ratio": 2.431,
+   "lock_pred_amp_pct": 9.192,
+   "lock_pred_scene_std_pct": 9.321,
+   "lock_pred_snr": 4.01,
+   "lock_pred_ratio": 6.36,
+   "lock_pred_ok": false
+  },
+  "encoding": {
+   "codec": "libx264",
+   "crf": 12,
+   "preset": "fast",
+   "tune": null,
+   "dither": "block",
+   "dither_block": 16,
+   "x264_params": "deadzone-inter=0:deadzone-intra=0:no-dct-decimate=1",
+   "gamma": 2.2,
+   "modulation": "linear_gain"
+  }
+ },
+ "analysis": {
+  "config": {
+   "scheme": "pn",
+   "amplitude": 0.03,
+   "id_bits": 8,
+   "checksum": true,
+   "repeats": 1,
+   "lead_s": 3,
+   "tail_s": 2,
+   "preamble": true,
+   "lock_freq": 1.0,
+   "lock_s": 6,
+   "lock_amplitude": null,
+   "gap_s": 2,
+   "freqs": [
+    0.5,
+    0.8,
+    1.1,
+    1.4
+   ],
+   "slot_s": 20,
+   "margin_s": 1,
+   "chip_rate": 2.5,
+   "pn_length": 15
+  },
+  "summary_config": {
+   "scheme": "pn",
+   "amplitude_pct": 3.0,
+   "lock_amplitude_pct": 5.0,
+   "id_bits": 8,
+   "n_units": 10,
+   "unit_s": 6.0,
+   "frame_s": 73.0,
+   "total_s": 73.0,
+   "data_start_s": 11.0,
+   "bitrate_bps": 0.1096
+  },
+  "expected_id": 228,
+  "n_samples": 437,
+  "duration_s": 78.47,
+  "sample_rate_hz": 5.557,
+  "median_dt_s": 0.18,
+  "lux_mean": 35.6,
+  "start_ts": 1796573477.0597177,
+  "lead_noise_lux": 12.1235,
+  "flat_noise_lux": 10.0972,
+  "known_start": {
+   "frames": [
+    {
+     "frame_start": 1796573477.06,
+     "method": "known_start",
+     "beacon_id": 244,
+     "expected_id": 228,
+     "correct": false,
+     "checksum_ok": false,
+     "reliable": false,
+     "unit_errors": 1,
+     "min_ratio": 1.236,
+     "time_offset": 0.04,
+     "units": [
+      {
+       "index": 0,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        4.2431
+       ],
+       "ratio": 2.077,
+       "snr": 2.077,
+       "n": 33,
+       "reliable": false,
+       "window": [
+        1796573488.1,
+        1796573494.1
+       ],
+       "expected": 1,
+       "correct": true
+      },
+      {
+       "index": 1,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        3.9413
+       ],
+       "ratio": 1.916,
+       "snr": 1.916,
+       "n": 33,
+       "reliable": false,
+       "window": [
+        1796573494.1,
+        1796573500.1
+       ],
+       "expected": 1,
+       "correct": true
+      },
+      {
+       "index": 2,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        1.8265
+       ],
+       "ratio": 1.511,
+       "snr": 1.511,
+       "n": 34,
+       "reliable": false,
+       "window": [
+        1796573500.1,
+        1796573506.1
+       ],
+       "expected": 1,
+       "correct": true
+      },
+      {
+       "index": 3,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        3.4578
+       ],
+       "ratio": 1.28,
+       "snr": 1.28,
+       "n": 33,
+       "reliable": false,
+       "window": [
+        1796573506.1,
+        1796573512.1
+       ],
+       "expected": 0,
+       "correct": false
+      },
+      {
+       "index": 4,
+       "kind": "data",
+       "value": 0,
+       "scores": [
+        -0.8308
+       ],
+       "ratio": 3.272,
+       "snr": 3.272,
+       "n": 33,
+       "reliable": true,
+       "window": [
+        1796573512.1,
+        1796573518.1
+       ],
+       "expected": 0,
+       "correct": true
+      },
+      {
+       "index": 5,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        1.2777
+       ],
+       "ratio": 2.288,
+       "snr": 2.288,
+       "n": 34,
+       "reliable": false,
+       "window": [
+        1796573518.1,
+        1796573524.1
+       ],
+       "expected": 1,
+       "correct": true
+      },
+      {
+       "index": 6,
+       "kind": "data",
+       "value": 0,
+       "scores": [
+        -1.4263
+       ],
+       "ratio": 4.456,
+       "snr": 4.456,
+       "n": 33,
+       "reliable": true,
+       "window": [
+        1796573524.1,
+        1796573530.1
+       ],
+       "expected": 0,
+       "correct": true
+      },
+      {
+       "index": 7,
+       "kind": "data",
+       "value": 0,
+       "scores": [
+        -0.7968
+       ],
+       "ratio": 1.434,
+       "snr": 1.434,
+       "n": 33,
+       "reliable": false,
+       "window": [
+        1796573530.1,
+        1796573536.1
+       ],
+       "expected": 0,
+       "correct": true
+      },
+      {
+       "index": 8,
+       "kind": "check",
+       "value": 0,
+       "scores": [
+        -1.1249
+       ],
+       "ratio": 1.236,
+       "snr": 1.236,
+       "n": 34,
+       "reliable": false,
+       "window": [
+        1796573536.1,
+        1796573542.1
+       ],
+       "expected": 0,
+       "correct": true
+      },
+      {
+       "index": 9,
+       "kind": "check",
+       "value": 0,
+       "scores": [
+        -4.1111
+       ],
+       "ratio": 2.771,
+       "snr": 2.771,
+       "n": 33,
+       "reliable": false,
+       "window": [
+        1796573542.1,
+        1796573548.1
+       ],
+       "expected": 0,
+       "correct": true
+      }
+     ],
+     "lock": null
+    }
+   ],
+   "combined": null
+  },
+  "lock": {
+   "locks": [],
+   "frames": [],
+   "combined": null
+  },
+  "informed": {
+   "alignment": {
+    "shift_ts": 1796573477.1,
+    "effective_ts": 1796573477.1,
+    "latency_s": 0.04,
+    "smoothing_s": 0.0,
+    "r2": 0.98289,
+    "video_sync": {
+     "shift_ts": 1796573477.12,
+     "peak": 0.877,
+     "margin": 1.8
+    }
+   },
+   "fit": {
+    "model": "tiles",
+    "r2": 0.98289,
+    "footprint": [
+     0.0,
+     0.0056,
+     0.061,
+     0.0,
+     0.0011,
+     0.036,
+     0.0139,
+     0.0509,
+     0.0596,
+     0.0216,
+     0.0333,
+     0.0746,
+     0.0018,
+     0.0601,
+     0.0339,
+     0.0,
+     0.0563,
+     0.0184,
+     0.0085,
+     0.0178,
+     0.0727,
+     0.0015,
+     0.0057,
+     0.1107,
+     0.0351,
+     0.0502,
+     0.025,
+     0.0424,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0361,
+     0.0,
+     0.0,
+     0.0158,
+     0.0175,
+     0.0293,
+     0.0034,
+     0.0
+    ],
+    "tile_grid": [
+     5,
+     8
+    ],
+    "gain_lux_per_luma": 168.548,
+    "offset_lux": 7.667,
+    "residual_lux": 2.2551,
+    "residual_pct": 9.7708,
+    "kept_fraction": 0.98,
+    "recovered_amplitude_pct": 2.3428
+   },
+   "frames": [
+    {
+     "frame_start": 1796573477.1,
+     "method": "informed",
+     "beacon_id": 230,
+     "expected_id": 228,
+     "correct": false,
+     "checksum_ok": false,
+     "reliable": false,
+     "unit_errors": 1,
+     "min_ratio": 1.022,
+     "time_offset": 0.02,
+     "units": [
+      {
+       "index": 0,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        2.3905
+       ],
+       "ratio": 3.4,
+       "snr": 3.4,
+       "n": 33,
+       "reliable": true,
+       "window": [
+        1796573488.12,
+        1796573494.12
+       ],
+       "expected": 1,
+       "correct": true
+      },
+      {
+       "index": 1,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        2.1584
+       ],
+       "ratio": 2.306,
+       "snr": 2.306,
+       "n": 34,
+       "reliable": false,
+       "window": [
+        1796573494.12,
+        1796573500.12
+       ],
+       "expected": 1,
+       "correct": true
+      },
+      {
+       "index": 2,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        1.7868
+       ],
+       "ratio": 3.661,
+       "snr": 3.661,
+       "n": 33,
+       "reliable": true,
+       "window": [
+        1796573500.12,
+        1796573506.12
+       ],
+       "expected": 1,
+       "correct": true
+      },
+      {
+       "index": 3,
+       "kind": "data",
+       "value": 0,
+       "scores": [
+        -3.436
+       ],
+       "ratio": 5.379,
+       "snr": 5.379,
+       "n": 25,
+       "reliable": true,
+       "window": [
+        1796573506.12,
+        1796573512.12
+       ],
+       "expected": 0,
+       "correct": true
+      },
+      {
+       "index": 4,
+       "kind": "data",
+       "value": 0,
+       "scores": [
+        -1.6345
+       ],
+       "ratio": 3.394,
+       "snr": 3.394,
+       "n": 34,
+       "reliable": true,
+       "window": [
+        1796573512.12,
+        1796573518.12
+       ],
+       "expected": 0,
+       "correct": true
+      },
+      {
+       "index": 5,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        2.0418
+       ],
+       "ratio": 1.737,
+       "snr": 1.737,
+       "n": 33,
+       "reliable": false,
+       "window": [
+        1796573518.12,
+        1796573524.12
+       ],
+       "expected": 1,
+       "correct": true
+      },
+      {
+       "index": 6,
+       "kind": "data",
+       "value": 1,
+       "scores": [
+        1.3513
+       ],
+       "ratio": 1.022,
+       "snr": 1.022,
+       "n": 33,
+       "reliable": false,
+       "window": [
+        1796573524.12,
+        1796573530.12
+       ],
+       "expected": 0,
+       "correct": false
+      },
+      {
+       "index": 7,
+       "kind": "data",
+       "value": 0,
+       "scores": [
+        -2.2576
+       ],
+       "ratio": 2.542,
+       "snr": 2.542,
+       "n": 34,
+       "reliable": false,
+       "window": [
+        1796573530.12,
+        1796573536.12
+       ],
+       "expected": 0,
+       "correct": true
+      },
+      {
+       "index": 8,
+       "kind": "check",
+       "value": 0,
+       "scores": [
+        -4.4425
+       ],
+       "ratio": 5.706,
+       "snr": 5.706,
+       "n": 33,
+       "reliable": true,
+       "window": [
+        1796573536.12,
+        1796573542.12
+       ],
+       "expected": 0,
+       "correct": true
+      },
+      {
+       "index": 9,
+       "kind": "check",
+       "value": 0,
+       "scores": [
+        -1.9284
+       ],
+       "ratio": 1.938,
+       "snr": 1.938,
+       "n": 33,
+       "reliable": false,
+       "window": [
+        1796573542.12,
+        1796573548.12
+       ],
+       "expected": 0,
+       "correct": true
+      }
+     ],
+     "lock": null
+    }
+   ],
+   "combined": null,
+   "locks": []
+  },
+  "calibration": {
+   "data_amp_lux": 2.3036,
+   "data_lux_per_pct": 0.7679,
+   "data_amp_per_unit_lux": [
+    4.2431,
+    3.9413,
+    1.8265,
+    3.4578,
+    0.8308,
+    1.2777,
+    1.4263,
+    0.7968,
+    1.1249,
+    4.1111
+   ]
+  },
+  "scene": {
+   "mean_luma": 0.13881,
+   "min_luma": 0.0,
+   "content_interference": 1.9976,
+   "realized_amplitude": 0.072929
+  },
+  "outcome": {
+   "known_start": {
+    "n_frames": 1,
+    "decoded_id": 244,
+    "correct": false,
+    "checksum_ok": false,
+    "reliable": false,
+    "min_ratio": 1.236,
+    "unit_errors": 1,
+    "units_total": 10,
+    "frames_correct": 0
+   },
+   "lock": {
+    "n_frames": 0,
+    "decoded_id": null,
+    "correct": null,
+    "checksum_ok": null,
+    "reliable": null,
+    "min_ratio": null,
+    "unit_errors": null,
+    "units_total": 0,
+    "frames_correct": 0
+   },
+   "informed": {
+    "n_frames": 1,
+    "decoded_id": 230,
+    "correct": false,
+    "checksum_ok": false,
+    "reliable": false,
+    "min_ratio": 1.022,
+    "unit_errors": 1,
+    "units_total": 10,
+    "frames_correct": 0,
+    "model": "tiles",
+    "r2": 0.98289,
+    "residual_pct": 9.7708,
+    "recovered_amplitude_pct": 2.3428,
+    "latency_s": 0.04,
+    "sync_peak": 0.877,
+    "sync_margin": 1.8
+   },
+   "measured": {
+    "n_frames": 0,
+    "decoded_id": null,
+    "correct": null,
+    "checksum_ok": null,
+    "reliable": null,
+    "min_ratio": null,
+    "unit_errors": null,
+    "units_total": 0,
+    "frames_correct": 0
+   },
+   "measured_cross": {
+    "n_frames": 0,
+    "decoded_id": null,
+    "correct": null,
+    "checksum_ok": null,
+    "reliable": null,
+    "min_ratio": null,
+    "unit_errors": null,
+    "units_total": 0,
+    "frames_correct": 0
+   },
+   "locks_found": 0
+  }
+ },
+ "live": {
+  "active": true,
+  "state": "LOCKING",
+  "scheme": "pn",
+  "summary": {
+   "scheme": "pn",
+   "amplitude_pct": 3.0,
+   "lock_amplitude_pct": 5.0,
+   "id_bits": 8,
+   "n_units": 10,
+   "unit_s": 6.0,
+   "frame_s": 73.0,
+   "total_s": 73.0,
+   "data_start_s": 11.0,
+   "bitrate_bps": 0.1096
+  },
+  "freqs": null,
+  "expected_id": 228,
+  "expected_units": [
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "lock_score": {
+   "amp": 0.8019,
+   "snr": 1.3082,
+   "ratio": 0.8135,
+   "phase": -1.898,
+   "n": 33,
+   "lux_mean": 24.5588,
+   "lux_std": 2.467,
+   "detected": false,
+   "rel_amp_pct": 3.2651
+  },
+  "lock": null,
+  "calibration": null,
+  "frame_index": 0,
+  "unit_index": 0,
+  "n_units": 10,
+  "progress": null,
+  "units": [],
+  "live": null,
+  "last_frame": null,
+  "combined": null,
+  "frames": [],
+  "rejected_locks": 0,
+  "last_rejection": null,
+  "lock_best": {
+   "amp": 2.2363,
+   "snr": 3.2584,
+   "ratio": 2.1112,
+   "phase": 1.6764,
+   "n": 33,
+   "lux_mean": 42.1471,
+   "lux_std": 4.7796,
+   "detected": false,
+   "rel_amp_pct": 5.306,
+   "at": 1796573484.2789
+  },
+  "lock_expected_pct": 5.0,
+  "thresholds": {
+   "lock_snr": 8.0,
+   "lock_ratio": 2.0,
+   "gap_ratio": 0.45
+  },
+  "events": []
+ },
+ "n_samples": 437
+}

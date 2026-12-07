@@ -1,0 +1,64 @@
+campaign_id,campaign,distance_cm,source,method,n,id_ok,id_ok_checksum,unit_error_rate,median_residual_pct,median_lux
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,bbb_3min.mp4,known_start,5,1,0,0.18,,89.33
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,bbb_3min.mp4,lock,5,2,0,0.16,,89.33
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,bbb_3min.mp4,informed,5,5,5,0.0,3.67,89.33
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,clip_bright_big_buck_bunny.mp4,known_start,5,0,0,0.24,,111.47
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,clip_bright_big_buck_bunny.mp4,informed,5,5,5,0.0,2.98,111.47
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,clip_dark_tears_of_steel.mp4,known_start,5,0,0,0.24,,27.25
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,clip_dark_tears_of_steel.mp4,informed,5,2,2,0.06,11.45,27.25
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,clip_fastcut_elephants_dream.mp4,known_start,5,0,0,0.1,,35.76
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,clip_fastcut_elephants_dream.mp4,informed,5,1,1,0.08,9.77,35.76
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,clip_static_sintel.mp4,known_start,5,0,0,0.12,,51.18
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",35,clip_static_sintel.mp4,informed,5,5,5,0.0,7.06,51.18
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,bbb_3min.mp4,known_start,5,2,0,0.18,,50.34
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,bbb_3min.mp4,lock,4,1,0,0.225,,50.34
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,bbb_3min.mp4,informed,5,3,3,0.04,3.67,50.34
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,clip_bright_big_buck_bunny.mp4,known_start,5,0,0,0.28,,60.86
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,clip_bright_big_buck_bunny.mp4,informed,5,5,5,0.0,3.22,60.86
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,clip_dark_tears_of_steel.mp4,known_start,5,0,0,0.22,,18.94
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,clip_dark_tears_of_steel.mp4,informed,5,2,2,0.12,16.55,18.94
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,clip_fastcut_elephants_dream.mp4,known_start,5,0,0,0.1,,23.47
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,clip_fastcut_elephants_dream.mp4,informed,5,1,1,0.08,12.2,23.47
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,clip_static_sintel.mp4,known_start,5,4,4,0.02,,29.93
+20261207-004317_7a97,"E17 PN + adaptive beacon, every clip",55,clip_static_sintel.mp4,informed,5,5,5,0.0,8.62,29.93
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,bbb_3min.mp4,known_start,5,2,2,0.12,,89.68
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,bbb_3min.mp4,informed,5,5,5,0.0,3.04,89.68
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_bright_big_buck_bunny.mp4,known_start,5,0,0,0.4,,112.23
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_bright_big_buck_bunny.mp4,informed,5,5,5,0.0,2.34,112.23
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_dark_tears_of_steel.mp4,known_start,5,0,0,0.4,,28.27
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_dark_tears_of_steel.mp4,informed,5,2,2,0.16,9.97,28.27
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_fastcut_elephants_dream.mp4,known_start,5,0,0,0.24,,41.62
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_fastcut_elephants_dream.mp4,informed,5,5,5,0.0,7.61,41.62
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_static_sintel.mp4,known_start,5,2,2,0.16,,55.97
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_static_sintel.mp4,lock,2,1,1,0.1,,55.97
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",35,clip_static_sintel.mp4,informed,5,5,5,0.0,7.0,55.97
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,bbb_3min.mp4,known_start,5,2,2,0.12,,49.8
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,bbb_3min.mp4,informed,5,5,5,0.0,4.03,49.8
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,clip_bright_big_buck_bunny.mp4,known_start,5,0,0,0.4,,60.96
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,clip_bright_big_buck_bunny.mp4,informed,5,5,5,0.0,3.59,60.96
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,clip_dark_tears_of_steel.mp4,known_start,5,0,0,0.36,,19.33
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,clip_dark_tears_of_steel.mp4,informed,5,0,0,0.52,14.04,19.33
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,clip_fastcut_elephants_dream.mp4,known_start,5,0,0,0.36,,26.09
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,clip_fastcut_elephants_dream.mp4,informed,5,4,3,0.08,9.79,26.09
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,clip_static_sintel.mp4,known_start,5,1,1,0.24,,31.78
+20261207-004326_aa54,"E18 high-tone FSK 10 s + adaptive beacon, every clip",55,clip_static_sintel.mp4,informed,5,1,1,0.28,8.88,31.78
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,bbb_3min.mp4,known_start,3,3,3,0.0,,67.28
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,bbb_3min.mp4,informed,3,0,0,0.1,5.07,67.28
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,clip_bright_big_buck_bunny.mp4,known_start,3,0,0,0.233,,103.11
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,clip_bright_big_buck_bunny.mp4,informed,3,3,3,0.0,3.75,103.11
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,clip_dark_tears_of_steel.mp4,known_start,3,0,0,0.633,,27.19
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,clip_dark_tears_of_steel.mp4,informed,3,0,0,0.333,9.52,27.19
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,clip_fastcut_elephants_dream.mp4,known_start,3,0,0,0.733,,16.24
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,clip_fastcut_elephants_dream.mp4,informed,3,0,0,0.4,32.43,16.24
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,clip_static_sintel.mp4,known_start,3,0,0,0.633,,13.54
+20261207-004337_5c29,E19 control: PN without adaptive beacon,35,clip_static_sintel.mp4,informed,3,0,0,0.367,43.32,13.54
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,bbb_3min.mp4,known_start,3,3,3,0.0,,39.06
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,bbb_3min.mp4,informed,3,1,1,0.1,7.35,39.06
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,clip_bright_big_buck_bunny.mp4,known_start,3,0,0,0.233,,56.57
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,clip_bright_big_buck_bunny.mp4,informed,3,3,3,0.0,4.34,56.57
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,clip_dark_tears_of_steel.mp4,known_start,3,0,0,0.767,,18.97
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,clip_dark_tears_of_steel.mp4,informed,3,0,0,0.333,13.67,18.97
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,clip_fastcut_elephants_dream.mp4,known_start,3,0,0,0.667,,13.55
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,clip_fastcut_elephants_dream.mp4,informed,3,0,0,0.467,51.92,13.55
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,clip_static_sintel.mp4,known_start,3,0,0,0.633,,11.98
+20261207-004337_5c29,E19 control: PN without adaptive beacon,55,clip_static_sintel.mp4,informed,3,0,0,0.467,70.99,11.98
