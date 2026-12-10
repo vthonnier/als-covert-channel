@@ -320,11 +320,11 @@ def test_image_transmitter_arms_live_decoder(lab):
 
 
 def _ook_schedule(fps):
-    from generators.binary_ook import BinaryOOKGenerator
-
-    res = BinaryOOKGenerator().generate_frames("1011001110001011", fps=fps)
-    return [{"d": f.duration_ms / 1000, "level": f.luminance_level, "symbol": f.symbol,
-             "tag": f.metadata.get("tag")} for f in res.frames]
+    """On/off frame schedule (sync preamble + payload), as a transmitter sends it."""
+    d = max(10, int(1000.0 / fps)) / 1000
+    bits = [("0", "guard_start")] * 2 + [(b, "preamble") for b in "10101"]
+    bits += [(b, "payload") for b in "1011001110001011"] + [("0", "guard_end")] * 2
+    return [{"d": d, "level": 1.0 if b == "1" else 0.0, "symbol": b, "tag": tag} for b, tag in bits]
 
 
 @pytest.mark.parametrize("fps,latency", [(2.0, 0.3), (4.0, 0.15), (1.0, 0.5)])

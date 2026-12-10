@@ -19,6 +19,7 @@ that runs the web app, from the repo root)::
     uv run python experiments/code/fetch_clips.py            # download + cut
     uv run python experiments/code/fetch_clips.py --dry-run  # only print the choice
     uv run python experiments/code/fetch_clips.py --input my_film.mp4  # use local files
+    uv run python experiments/code/fetch_clips.py --bbb-3min  # restore bbb_3min.mp4 from git history
 
 Downloads go to ``experiments/videos/_sources/`` (ignored by git, ~2 GB);
 clips (720p, H.264, no audio) to ``experiments/videos/clip_<profile>_<film>.mp4``.
@@ -203,12 +204,36 @@ def cut(src: Path, start: float, dest: Path) -> None:
     subprocess.run(cmd, check=True)
 
 
+# bbb_3min.mp4 (first 3 min of Big Buck Bunny, 1080p60) was tracked in git until
+# 2026-12-10. Every Big Buck Bunny trial before that date was recorded with it, and
+# the content-aware decoder needs the exact frames, so it is restored from history.
+BBB_3MIN = "bbb_3min.mp4"
+BBB_3MIN_COMMIT = "57d1e74ac1dbedcfabb77bff39d7e07216f58597"
+
+
+def restore_bbb_3min() -> None:
+    dest = VIDEOS / BBB_3MIN
+    if dest.exists():
+        print(f"{dest} already there")
+        return
+    blob = subprocess.run(["git", "-C", str(ROOT), "show", f"{BBB_3MIN_COMMIT}:experiments/videos/{BBB_3MIN}"],
+                          check=True, capture_output=True).stdout
+    dest.write_bytes(blob)
+    print(f"restored {dest} from git history ({len(blob) / 1e6:.0f} MB)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--input", action="append", default=[], help="local film(s) instead of downloading")
     ap.add_argument("--films", default=",".join(FILMS), help="films to download (comma-separated)")
     ap.add_argument("--dry-run", action="store_true", help="analyse and print, do not cut")
+    ap.add_argument("--bbb-3min", action="store_true",
+                    help=f"only restore {BBB_3MIN} (used by the early real-video runs) and exit")
     args = ap.parse_args()
+
+    if args.bbb_3min:
+        restore_bbb_3min()
+        return
 
     sources: dict[str, Path] = {}
     titles: dict[str, str] = {}

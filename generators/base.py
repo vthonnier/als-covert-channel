@@ -134,7 +134,7 @@ class BaseLuminanceGenerator(ABC):
     @property
     @abstractmethod
     def id(self) -> str:
-        """Unique identifier for this generator (e.g. 'binary_ook')."""
+        """Unique identifier for this generator (e.g. 'beacon_video')."""
         ...
 
     @property
