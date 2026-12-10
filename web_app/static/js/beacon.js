@@ -233,7 +233,7 @@
     try {
       const { jobs } = await api('/api/beacon/jobs');
       busy = jobs.some((j) => j.status === 'queued' || j.status === 'running');
-      $('b-jobs').innerHTML = jobs.length === 0 ? '<li class="muted">No job</li>' : jobs.slice(0, 12).map((j) => `
+      $('b-jobs').innerHTML = jobs.length === 0 ? '<li class="muted">Render queue is empty</li>' : jobs.slice(0, 12).map((j) => `
         <li class="job ${j.status}">
           <div class="job-head"><code>${esc(j.video_id)}</code><span>${esc(j.status)}</span></div>
           <div class="progress-container"><div class="progress-bar" style="width:${(j.progress * 100).toFixed(1)}%"></div></div>
@@ -270,7 +270,7 @@
     }).join('');
     $('v-table').innerHTML = `<thead><tr><th>video</th><th>ID</th><th>scheme</th><th>amp %</th><th>source</th>
       <th title="Amplitude measured after x264 encoding (%)">realized %</th><th title="Scene luminance fluctuation at the beacon frequencies, relative to the beacon amplitude">content ×</th><th title="Predicted LOCK SNR with an ideal sensor (needs ≥ 8)">LOCK SNR</th><th>dur</th><th></th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="10" class="muted">No video rendered yet (Build tab)</td></tr>'}</tbody>`;
+      <tbody>${rows || '<tr><td colspan="10" class="muted">No rendered video yet. Render one in the Build tab.</td></tr>'}</tbody>`;
     $('v-table').querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => loadVideo(b.dataset.load)));
     $('v-table').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
       if (!confirm('Delete this video (and its reference)?')) return;
@@ -969,7 +969,7 @@
         <td>${esc(c.name)}</td><td>${esc(Object.entries({ ...c.sweep, ...(c.condition_sweep || {}) }).map(([k, v]) => `${k}=[${v.join(', ')}]`).join(' × ') || '—')}</td>
         <td>${c.videos_ready}/${c.n_points}</td><td>${c.trials_done}/${c.trials_total}</td>
         <td class="actions"><button type="button" data-open="${c.campaign_id}">Open</button><button type="button" data-res="${c.campaign_id}">Plot</button><button type="button" class="btn-danger" data-delc="${c.campaign_id}">🗑</button></td></tr>`).join('')
-      || '<tr><td colspan="5" class="muted">No campaign</td></tr>'}</tbody>`;
+      || '<tr><td colspan="5" class="muted">No campaign yet. Pick a ready-made experiment or create one.</td></tr>'}</tbody>`;
     $('k-table').querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { selectedCampaign = b.dataset.open; loadCampaigns(); }));
     $('k-table').querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', () => {
       $('r-campaign').value = b.dataset.res;
@@ -1142,7 +1142,7 @@
       'informed_residual_pct', 'measured_residual_pct', 'known_unit_error_rate', 'known_min_ratio', 'lock_min_ratio', 'snr_db', 'signal_lux', 'lux_mean', 'lux_per_pct', 'noise_lux', 'latency_s', 'realized_amplitude_pct', 'content_interference'];
     $('r-agg').innerHTML = `<thead><tr>${agg.series ? `<th>${esc(agg.series)}</th>` : ''}<th>${esc(agg.x)}</th>${keys.map((k) => `<th>${k.replace(/_/g, ' ')}</th>`).join('')}</tr></thead><tbody>${
       agg.points.map((p) => `<tr>${agg.series ? `<td>${esc(p.series)}</td>` : ''}<td>${esc(p.x)}</td>${keys.map((k) => `<td>${fmt(p[k], 3)}</td>`).join('')}</tr>`).join('')
-      || `<tr><td colspan="${keys.length + 2}" class="muted">No completed trial yet</td></tr>`}</tbody>`;
+      || `<tr><td colspan="${keys.length + 2}" class="muted">No completed trial yet.</td></tr>`}</tbody>`;
   }
 
   async function loadTrialsTable() {
@@ -1160,7 +1160,7 @@
         <td>${fmt(r.known_min_ratio, 2)}</td><td>${fmt(r.lux_per_pct, 3)}</td><td>${fmt(r.noise_lux, 3)}</td><td>${fmt(r.latency_s, 3)}</td>
         <td class="actions"><button type="button" data-detail="${esc(r.trial_id)}">ⓘ</button><a href="/api/beacon/trials/${encodeURIComponent(r.trial_id)}/samples.csv">CSV</a>
           <button type="button" data-rean="${esc(r.trial_id)}" title="Re-run offline analysis">↻</button><button type="button" class="btn-danger" data-delt="${esc(r.trial_id)}">🗑</button></td></tr>`).join('')
-      || '<tr><td colspan="16" class="muted">No trial yet</td></tr>'}</tbody>`;
+      || '<tr><td colspan="16" class="muted">No trial yet. Run one from Player &amp; trials or a campaign.</td></tr>'}</tbody>`;
     const t = $('r-trials');
     t.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', async () => {
       const rec = await api(`/api/beacon/trials/${encodeURIComponent(b.dataset.detail)}`);

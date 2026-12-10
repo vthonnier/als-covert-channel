@@ -2,6 +2,21 @@
  * Dark neutral theme, one warm accent (light / signal), hairlines instead of cards.
  */
 
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-var.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #0a0a0a;
   --bg-raised: #111111;
@@ -36,7 +51,7 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; background: var(--bg); }
 
 body {
   background: var(--bg);
@@ -45,6 +60,7 @@ body {
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
   min-height: 100vh;
 }
 
@@ -341,6 +357,13 @@ input[type="file"]::file-selector-button {
 .screen-display { position: relative; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; background: #000; }
 .screen-placeholder { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); font-size: 13px; text-align: center; padding: 16px; }
 .screen-placeholder small { color: var(--text-faint); font-size: 12px; }
+.screen-display:has(.screen-placeholder:not([style*="none"])) {
+  background-color: var(--bg-raised);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.screen-frame:has(.screen-placeholder:not([style*="none"])) { background: var(--bg-raised); border-style: dashed; border-color: var(--line-strong); }
+.screen-frame:has(.screen-placeholder:not([style*="none"])) .screen-overlay-info { display: none; }
 .screen-image { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .screen-display video.tx-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 .screen-overlay-info {
@@ -641,4 +664,6 @@ input[type="file"]::file-selector-button {
 .screen-display:has(.screen-placeholder:not([style*="none"])) { aspect-ratio: 16 / 7; }
 
 /* empty table rows */
-.data-table td[colspan], .data-table td:only-child { color: var(--text-faint); font-family: var(--font-sans); padding: 20px 0; }
+.data-table td[colspan] { color: var(--text-faint); font-family: var(--font-sans); font-size: 13px; text-align: center; padding: 36px 0; white-space: normal; }
+.data-table tr:has(td[colspan]):hover td { background: none; }
+.job-list > li.muted { color: var(--text-faint); padding: 24px 0; text-align: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
