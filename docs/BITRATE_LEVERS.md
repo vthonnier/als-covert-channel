@@ -163,7 +163,7 @@ red shape at 5 % RMS, 12 starts through the clip, start known):
 
 ## 7. Update 2026-12-07: content-adaptive beacon (L6) and batch E17–E19
 
-The 2026-12-06 evening batch (`docs/RESULTS_2026-12-06b.md`) showed that light level is
+The 2026-12-06 evening batch (`docs/results/2026-12-06b.md`) showed that light level is
 the first-order factor: nothing decodes on the three darker films. The content-model
 residual there is about the same **in lux** on every clip (≈ 3 lux RMS at 35 cm, ≈ 2 lux
 at 55 cm), so what matters is the beacon swing in lux, i.e. amplitude × content luma.

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "is593-iot-security"
 version = "0.1.0"
-description = "KAIST IS593 IoT Security: Ambient Light Sensor (ALS) Real-Time Monitoring & Analysis"
+description = "Covert channel from a screen to the ambient light sensor of a phone or smart glasses (KAIST IS593)"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
