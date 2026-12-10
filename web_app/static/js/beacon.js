@@ -166,13 +166,13 @@
     if (!waveChart) {
       waveChart = new Chart($('b-wave').getContext('2d'), {
         type: 'line',
-        data: { datasets: [{ data: pts, borderColor: '#38bdf8', borderWidth: 1, pointRadius: 0, tension: 0 }] },
+        data: { datasets: [{ data: pts, borderColor: '#ffb224', borderWidth: 1, pointRadius: 0, tension: 0 }] },
         options: {
           animation: false, responsive: true, maintainAspectRatio: false, parsing: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { type: 'linear', title: { display: true, text: 't (s)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
-            y: { title: { display: true, text: 'gain (%)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            x: { type: 'linear', title: { display: true, text: 't (s)', color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            y: { title: { display: true, text: 'gain (%)', color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
           },
         },
       });
@@ -252,7 +252,7 @@
         <td>${fmt(a.content_interference, 2)}</td>
         <td class="${a.lock_pred_ok === false ? 'ko' : a.lock_pred_ok ? 'ok' : ''}" title="ideal-sensor LOCK SNR (scene fluctuation as noise) / ratio; live detector needs SNR ≥ 8">${fmt(a.lock_pred_snr, 1)}</td>
         <td>${fmt(v.video.duration_s, 0)}s</td>
-        <td class="actions"><button type="button" data-load="${esc(v.video_id)}">Load</button><button type="button" class="btn-danger" data-del="${esc(v.video_id)}">🗑</button></td>
+        <td class="actions"><button type="button" data-load="${esc(v.video_id)}">Load</button><button type="button" class="btn-danger" data-del="${esc(v.video_id)}">Delete</button></td>
       </tr>`;
     }).join('');
     $('v-table').innerHTML = `<thead><tr><th>video</th><th>ID</th><th>scheme</th><th>amp %</th><th>source</th>
@@ -896,7 +896,7 @@
         const same = moveKeys.length && luxAtOpen && now !== null && Math.abs(now - luxAtOpen) / luxAtOpen < 0.08;
         if (same && !warned) {
           warned = true;
-          $('lab-fs-prompt-body').innerHTML = `<b style="color:#e5484d">The light did not change (${luxAtOpen.toFixed(0)} → ${now.toFixed(0)} lux): did you really move the phone to ${moveKeys.map((k) => `${esc(k)} = ${esc(values[k])}`).join(', ')}?</b><br>Move it, or press Continue again to keep going anyway.`;
+          $('lab-fs-prompt-body').innerHTML = `<b style="color:var(--danger)">The light did not change (${luxAtOpen.toFixed(0)} → ${now.toFixed(0)} lux): did you really move the phone to ${moveKeys.map((k) => `${esc(k)} = ${esc(values[k])}`).join(', ')}?</b><br>Move it, or press Continue again to keep going anyway.`;
           go.textContent = 'Continue anyway';
           return;
         }
@@ -955,7 +955,7 @@
       list.map((c) => `<tr class="${c.campaign_id === selectedCampaign ? 'selected' : ''}">
         <td>${esc(c.name)}</td><td>${esc(Object.entries({ ...c.sweep, ...(c.condition_sweep || {}) }).map(([k, v]) => `${k}=[${v.join(', ')}]`).join(' × ') || '—')}</td>
         <td>${c.videos_ready}/${c.n_points}</td><td>${c.trials_done}/${c.trials_total}</td>
-        <td class="actions"><button type="button" data-open="${c.campaign_id}">Open</button><button type="button" data-res="${c.campaign_id}">📈</button><button type="button" class="btn-danger" data-delc="${c.campaign_id}">🗑</button></td></tr>`).join('')
+        <td class="actions"><button type="button" data-open="${c.campaign_id}">Open</button><button type="button" data-res="${c.campaign_id}">Plot</button><button type="button" class="btn-danger" data-delc="${c.campaign_id}">🗑</button></td></tr>`).join('')
       || '<tr><td colspan="5" class="muted">No campaign</td></tr>'}</tbody>`;
     $('k-table').querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { selectedCampaign = b.dataset.open; loadCampaigns(); }));
     $('k-table').querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', () => {
@@ -1091,7 +1091,7 @@
     loadTrialsTable();
   }
 
-  const PALETTE = ['#38bdf8', '#f59e0b', '#10b981', '#ef4444', '#a78bfa', '#f472b6', '#facc15', '#22d3ee'];
+  const PALETTE = ['#ffb224', '#52a9ff', '#3dd68c', '#ff6369', '#b18cff', '#f76ac0', '#e8e8e8', '#2ec8c8'];
   function drawResults(agg) {
     const metric = $('r-metric').value;
     const bySeries = {};
@@ -1111,12 +1111,12 @@
       options: {
         animation: false, responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: '#cbd5e1' } },
+          legend: { labels: { color: '#bdbdbd', boxWidth: 10, boxHeight: 10 } },
           tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.raw.y, 3)} (n=${ctx.raw.n}${ctx.raw.sd ? `, sd ${fmt(ctx.raw.sd, 3)}` : ''})` } },
         },
         scales: {
-          x: { type: numericX ? 'linear' : 'category', title: { display: true, text: agg.x, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
-          y: { min: isRate ? 0 : undefined, max: isRate ? 1 : undefined, title: { display: true, text: metric, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+          x: { type: numericX ? 'linear' : 'category', title: { display: true, text: agg.x, color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          y: { min: isRate ? 0 : undefined, max: isRate ? 1 : undefined, title: { display: true, text: metric, color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
         },
       },
     };

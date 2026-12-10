@@ -114,7 +114,7 @@
     if (!currentGenerator) return;
 
     btnGenerateCode.disabled = true;
-    btnGenerateCode.textContent = '⏳ Generating...';
+    btnGenerateCode.textContent = 'Generating…';
 
     try {
       const resp = await fetch(`/api/generators/${currentGenerator.id}/code`, {
@@ -131,7 +131,7 @@
       alert(`Could not generate new code: ${err.message}`);
     } finally {
       btnGenerateCode.disabled = false;
-      btnGenerateCode.textContent = '🎲 New Code';
+      btnGenerateCode.textContent = 'New code';
     }
   }
 
@@ -143,7 +143,7 @@
     currentFrameIndex = 0;
 
     btnPlayPause.disabled = true;
-    btnPlayPause.textContent = '▶ Start Transmission';
+    btnPlayPause.textContent = '▶ Start transmission';
     btnStop.disabled = true;
     btnDownloadGif.disabled = true;
 
@@ -189,7 +189,7 @@
     }
 
     btnRenderLoad.disabled = true;
-    btnRenderLoad.textContent = '⏳ Rendering...';
+    btnRenderLoad.textContent = 'Rendering…';
 
     try {
       const resp = await fetch(`/api/generators/${currentGenerator.id}/render`, {
@@ -231,7 +231,7 @@
       btnPlayPause.disabled = false;
       btnStop.disabled = false;
       btnDownloadGif.disabled = false;
-      btnRenderLoad.textContent = '⚡ Render & Load';
+      btnRenderLoad.textContent = 'Render & load';
 
       // Update counters
       const totalSec = (loadedResult.total_duration_ms / 1000).toFixed(1);
@@ -240,7 +240,7 @@
     } catch (err) {
       console.error('Render failed:', err);
       alert(`Render error: ${err.message}`);
-      btnRenderLoad.textContent = '⚡ Render & Load';
+      btnRenderLoad.textContent = 'Render & load';
     } finally {
       btnRenderLoad.disabled = false;
     }
@@ -356,7 +356,7 @@
     if (videoMode) { videoPlay(); return; }
     if (!loadedResult || loadedResult.frames.length === 0) return;
     isPlaying = true;
-    btnPlayPause.textContent = '⏸ Pause Transmission';
+    btnPlayPause.textContent = '⏸ Pause transmission';
     btnPlayPause.classList.remove('btn-success');
     btnPlayPause.classList.add('btn-warning');
     if (btnFsPlayPause) btnFsPlayPause.textContent = '⏸ Pause';
@@ -373,7 +373,7 @@
     isPlaying = false;
     if (playbackTimer) clearTimeout(playbackTimer);
     txNotify('pause');
-    btnPlayPause.textContent = '▶ Resume Transmission';
+    btnPlayPause.textContent = '▶ Resume transmission';
     btnPlayPause.classList.remove('btn-warning');
     btnPlayPause.classList.add('btn-success');
     if (btnFsPlayPause) btnFsPlayPause.textContent = '▶ Play';
@@ -386,7 +386,7 @@
     currentFrameIndex = 0;
     if (txArmed) txNotify('stop');
     txArmed = false;
-    btnPlayPause.textContent = '▶ Start Transmission';
+    btnPlayPause.textContent = '▶ Start transmission';
     btnPlayPause.classList.remove('btn-warning');
     btnPlayPause.classList.add('btn-success');
     if (btnFsPlayPause) btnFsPlayPause.textContent = '▶ Play';
@@ -532,7 +532,7 @@
   }
 
   function setPlayButtons(playing, resumable) {
-    btnPlayPause.textContent = playing ? '⏸ Pause Transmission' : resumable ? '▶ Resume Transmission' : '▶ Start Transmission';
+    btnPlayPause.textContent = playing ? '⏸ Pause transmission' : resumable ? '▶ Resume transmission' : '▶ Start transmission';
     btnPlayPause.classList.toggle('btn-warning', playing);
     btnPlayPause.classList.toggle('btn-success', !playing);
     if (btnFsPlayPause) btnFsPlayPause.textContent = playing ? '⏸ Pause' : '▶ Play';

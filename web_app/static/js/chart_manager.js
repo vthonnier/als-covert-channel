@@ -28,52 +28,52 @@ class ALSChartManager {
 
     if (this.dataMode === 'raw' || this.preprocessorId === 'passthrough') {
       ds.label = 'Raw Illuminance (lux)';
-      ds.borderColor = '#f59e0b';
-      ds.pointHoverBackgroundColor = '#f59e0b';
-      ds.backgroundColor = this._buildGradient('rgba(245, 158, 11, 0.30)');
+      ds.borderColor = '#e8e8e8';
+      ds.pointHoverBackgroundColor = '#e8e8e8';
+      ds.backgroundColor = this._buildGradient('rgba(232, 232, 232, 0.10)');
       yScale.beginAtZero = true;
       yScale.min = undefined;
       yScale.max = undefined;
       yScale.suggestedMin = 0;
       yScale.suggestedMax = undefined;
       yScale.title.text = 'Raw Illuminance (lux)';
-      yScale.title.color = '#fbbf24';
+      yScale.title.color = '#8f8f8f';
     } else if (this.preprocessorId === 'minmax_scaler') {
       ds.label = 'Min-Max Normalized [0, 1]';
-      ds.borderColor = '#10b981';
-      ds.pointHoverBackgroundColor = '#10b981';
-      ds.backgroundColor = this._buildGradient('rgba(16, 185, 129, 0.30)');
+      ds.borderColor = '#3dd68c';
+      ds.pointHoverBackgroundColor = '#3dd68c';
+      ds.backgroundColor = this._buildGradient('rgba(61, 214, 140, 0.12)');
       yScale.beginAtZero = true;
       yScale.min = 0;
       yScale.max = 1.05;
       yScale.suggestedMin = 0;
       yScale.suggestedMax = 1;
       yScale.title.text = 'Preprocessed: Min-Max [0.0 – 1.0]';
-      yScale.title.color = '#34d399';
+      yScale.title.color = '#8f8f8f';
     } else if (this.preprocessorId === 'standard_scaler') {
       ds.label = 'Z-Score Normalized (σ)';
-      ds.borderColor = '#38bdf8';
-      ds.pointHoverBackgroundColor = '#38bdf8';
-      ds.backgroundColor = this._buildGradient('rgba(56, 189, 248, 0.35)');
+      ds.borderColor = '#ffb224';
+      ds.pointHoverBackgroundColor = '#ffb224';
+      ds.backgroundColor = this._buildGradient('rgba(255, 178, 36, 0.14)');
       yScale.beginAtZero = false;
       yScale.min = undefined;
       yScale.max = undefined;
       yScale.suggestedMin = -2.0;
       yScale.suggestedMax = 2.0;
       yScale.title.text = 'Preprocessed: Z-Score (σ)';
-      yScale.title.color = '#38bdf8';
+      yScale.title.color = '#8f8f8f';
     } else {
       ds.label = `Preprocessed (${this.preprocessorLabel})`;
-      ds.borderColor = '#a78bfa';
-      ds.pointHoverBackgroundColor = '#a78bfa';
-      ds.backgroundColor = this._buildGradient('rgba(167, 139, 250, 0.30)');
+      ds.borderColor = '#b18cff';
+      ds.pointHoverBackgroundColor = '#b18cff';
+      ds.backgroundColor = this._buildGradient('rgba(177, 140, 255, 0.12)');
       yScale.beginAtZero = false;
       yScale.min = undefined;
       yScale.max = undefined;
       yScale.suggestedMin = undefined;
       yScale.suggestedMax = undefined;
       yScale.title.text = `Preprocessed: ${this.preprocessorLabel}`;
-      yScale.title.color = '#a78bfa';
+      yScale.title.color = '#8f8f8f';
     }
   }
 
@@ -100,7 +100,7 @@ class ALSChartManager {
       return;
     }
 
-    const gradient = this._buildGradient('rgba(56, 189, 248, 0.35)');
+    const gradient = this._buildGradient('rgba(255, 178, 36, 0.14)');
     const isProc = this.dataMode === 'processed';
 
     this.chart = new Chart(this.canvas, {
@@ -110,15 +110,15 @@ class ALSChartManager {
         datasets: [{
           label: isProc ? 'Z-Score Normalized (σ)' : 'Raw Illuminance (lux)',
           data: [],
-          borderColor: '#38bdf8',
-          borderWidth: 2,
+          borderColor: '#ffb224',
+          borderWidth: 1.5,
           backgroundColor: gradient,
           fill: true,
           tension: 0.2,
           pointRadius: 0,
           pointHoverRadius: 5,
-          pointHoverBackgroundColor: '#38bdf8',
-          pointHoverBorderColor: '#ffffff',
+          pointHoverBackgroundColor: '#ffb224',
+          pointHoverBorderColor: '#0a0a0a',
           pointHoverBorderWidth: 2
         }]
       },
@@ -133,10 +133,10 @@ class ALSChartManager {
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#131c2e',
-            titleColor: '#94a3b8',
-            bodyColor: '#f8fafc',
-            borderColor: '#1e293b',
+            backgroundColor: '#161616',
+            titleColor: '#8f8f8f',
+            bodyColor: '#ededed',
+            borderColor: '#2a2a2a',
             borderWidth: 1,
             padding: 10,
             displayColors: false,
@@ -151,8 +151,8 @@ class ALSChartManager {
           x: {
             grid: { color: 'rgba(255, 255, 255, 0.05)' },
             ticks: {
-              color: '#64748b',
-              font: { family: 'monospace', size: 11 },
+              color: '#6b6b6b',
+              font: { family: 'ui-monospace, monospace', size: 11 },
               maxRotation: 0,
               autoSkip: true,
               maxTicksLimit: 8
@@ -162,8 +162,8 @@ class ALSChartManager {
             title: {
               display: true,
               text: 'Preprocessed: Z-Score (σ)',
-              color: '#38bdf8',
-              font: { family: 'monospace', size: 11, weight: 'bold' }
+              color: '#8f8f8f',
+              font: { family: 'ui-monospace, monospace', size: 11 }
             },
             grid: {
               color: (ctx) => (ctx.tick && ctx.tick.value === 0 && this.dataMode === 'processed')
@@ -171,8 +171,8 @@ class ALSChartManager {
                 : 'rgba(255, 255, 255, 0.05)'
             },
             ticks: {
-              color: '#94a3b8',
-              font: { family: 'monospace', size: 11 }
+              color: '#6b6b6b',
+              font: { family: 'ui-monospace, monospace', size: 11 }
             },
             beginAtZero: !isProc,
             suggestedMin: -2.0,
