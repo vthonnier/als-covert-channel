@@ -56,7 +56,7 @@ What to expect (hypotheses to state on the slide, then confirm or refute):
 
 | Common bench | E1 distance | E2 angle | E3 ambient light |
 |---|---|---|---|
-| ![bench](figures/setup_bench.png) | ![E1](figures/setup_E1_distance.png) | ![E2](figures/setup_E2_angle.png) | ![E3](figures/setup_E3_ambient.png) |
+| ![bench](../figures/setup_bench.png) | ![E1](../figures/setup_E1_distance.png) | ![E2](../figures/setup_E2_angle.png) | ![E3](../figures/setup_E3_ambient.png) |
 
 ## Part 3: Running it in the web app
 

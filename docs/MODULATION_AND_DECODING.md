@@ -8,9 +8,7 @@ running experiments or adding a new scheme.
 - [1. The channel: screen → ambient light sensor](#1-the-channel-screen--ambient-light-sensor)
 - [2. End-to-end architecture](#2-end-to-end-architecture)
 - [3. Emitters (generators)](#3-emitters-generators)
-  - [3.1 Binary OOK](#31-binary-ook-binary_ook)
-  - [3.2 PAM-4](#32-pam-4-multilevel_pam)
-  - [3.3 RGBW color keying](#33-rgbw-color-keying-rgbw_color)
+  - [3.1–3.3 Visible frame codes (removed)](#3133-visible-frame-codes-removed)
   - [3.4 Luminance beacon (FSK / PN-BPSK)](#34-luminance-beacon-fsk--pn-bpsk-beacon_video)
 - [4. Receivers](#4-receivers)
   - [4.1 Preprocessors](#41-preprocessors)
@@ -102,71 +100,9 @@ Common parameters (all frame generators):
 > Use the **Full Page Mode** for real tests: in the embedded preview the
 > modulated area covers only a small part of the screen.
 
-### 3.1 Binary OOK (`binary_ook`)
+### 3.1–3.3 Visible frame codes (removed)
 
-On-off keying: bit `1` = `high_level`, bit `0` = `low_level`.
-
-```
-frame:   G  G  1  0  1  0  1  b0 b1 b2 ... bn  G  G
-tag:     guard  preamble 10101  payload ...     guard
-```
-
-| Parameter | Default | Meaning |
-|---|---|---|
-| `high_level` / `low_level` | 255 / 0 | gray level (0–255) of bits 1 / 0 |
-| `include_preamble` | true | prepend `10101` (sync, and latency reference for the level decoder) |
-| `guard_frames` | 2 | dark frames before and after |
-| default fps | 5.0 | ⚠ above the safe ~2.5 fps for the ALS |
-| code | random 16 bits | any `0`/`1` string |
-
-Throughput: 1 bit per frame. Decoded live by the [level decoder](#43-level-decoder-level).
-
-### 3.2 PAM-4 (`multilevel_pam`)
-
-Four luminance levels, 2 bits per frame.
-
-| Symbol | Gray level | Label |
-|---|---|---|
-| `0` | 0 | L0 (0 %) |
-| `1` | 85 | L1 (33 %) |
-| `2` | 170 | L2 (66 %) |
-| `3` | 255 | L3 (100 %) |
-
-```
-frame:   G  G  0  1  2  3  s0 s1 ... sn  G  G
-tag:     guard  calibration  payload     guard
-```
-
-The `0 1 2 3` staircase is a known calibration sequence. Note that levels are
-equally spaced in **code values**, not in light: emitted light grows as
-`level^2.2`, so L0/L1 are much closer in lux than L2/L3.
-
-| Parameter | Default | Meaning |
-|---|---|---|
-| `guard_frames` | 2 | L0 frames before and after |
-| default fps | 4.0 | ⚠ above the safe ~2.5 fps |
-| code | random 12 symbols | any string of `0123` |
-
-### 3.3 RGBW color keying (`rgbw_color`)
-
-One color per frame among `R G B W K`, designed for multi-channel (RGBW)
-sensors read through sysfs.
-
-```
-frame:   K  W  c0 c1 ... cn  K
-tag:     sync  payload       idle
-```
-
-| Color | RGB | `luminance_level` (Rec.709 weight) |
-|---|---|---|
-| `R` | 255,0,0 | 0.2126 |
-| `G` | 0,255,0 | 0.7152 |
-| `B` | 0,0,255 | 0.0722 |
-| `W` | 255,255,255 | 1.0 |
-| `K` | 0,0,0 | 0.0 |
-
-Default fps 3.0. A single-channel ALS only sees a luminance per color, so
-the level decoder treats it as a 5-level code (see the limits in §8).
+The first experiments used three visible frame codes: binary OOK (`binary_ook`, one bit per frame), PAM-4 (`multilevel_pam`, four gray levels) and RGBW color keying (`rgbw_color`). They served to characterize the sensor and were removed in December 2026, once the work moved to the invisible beacon. Their last version is in commit `ce0584e`. The level decoder that reads them (§4.3) is still in `receivers/`.
 
 ### 3.4 Luminance beacon (FSK / PN-BPSK) (`beacon_video`)
 
@@ -583,7 +519,7 @@ Values are rounded to integers like the real sensor. Trials are tagged
 | `beacon/analysis.py` | full analysis of a capture |
 | `beacon/embed.py` | video rendering, dithering, realized amplitude, scene statistics |
 | `beacon/cli.py` | `als-beacon info / embed / decode` |
-| `generators/binary_ook.py`, `multilevel_pam.py`, `rgbw_stealth.py`, `beacon_video.py` | emitters |
+| `generators/beacon_video.py` | emitter |
 | `receivers/decoders/beacon_decoder.py` | live beacon decoder |
 | `receivers/decoders/level_decoder.py` | live level decoder |
 | `receivers/preprocessors/` | display preprocessors |
