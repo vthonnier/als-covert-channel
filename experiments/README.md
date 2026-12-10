@@ -13,10 +13,10 @@ results/
   figures/      figures used in the reports
   *.csv         per-point tables, one per batch
   ambient/      a recording of the room lamp alone (flicker measurement)
-videos/         Big Buck Bunny clip and the early gray beacon videos
+videos/         test clips (not tracked, see below)
 ```
 
-Rendered beacon videos (`videos/generated/`) and the downloaded source films (`videos/_sources/`) are not tracked: they are large and can be rebuilt from each trial's sidecar and from `code/fetch_clips.py`.
+Videos are not tracked. `code/fetch_clips.py` downloads the four open films and cuts the test clips; `code/fetch_clips.py --bbb-3min` restores `bbb_3min.mp4`, the Big Buck Bunny excerpt used by the runs up to E16, byte for byte from the git history. Rendered beacon videos (`videos/generated/`) are rebuilt by Beacon Lab from each trial's parameters. The gray beacon videos of the first November captures came from `code/make_id.py`.
 
 ## Experiments
 

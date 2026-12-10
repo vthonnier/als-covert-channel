@@ -97,7 +97,7 @@ als-beacon decode capture.csv --slot 10 --freqs 1.1,1.5,1.9,2.3 \
     --meta experiments/videos/generated/fsk_228_bbb.json --expect 228
 ```
 
-The four test films are fetched and cut with `experiments/code/fetch_clips.py`. Result tables and figures are regenerated from the raw trials with `experiments/code/summarize_campaigns.py` (the exact command is at the top of each results report).
+Videos are not stored in the repository. `experiments/code/fetch_clips.py` downloads the four test films and cuts the clips, and `fetch_clips.py --bbb-3min` restores the Big Buck Bunny excerpt used in the examples above. Result tables and figures are regenerated from the raw trials with `experiments/code/summarize_campaigns.py` (the exact command is at the top of each results report).
 
 ## Documentation
 
