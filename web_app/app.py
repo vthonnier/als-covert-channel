@@ -98,6 +98,7 @@ async def disable_static_cache(request: Request, call_next):
 # Mount static asset folders
 app.mount("/css", StaticFiles(directory=STATIC_DIR / "css"), name="css")
 app.mount("/js", StaticFiles(directory=STATIC_DIR / "js"), name="js")
+app.mount("/fonts", StaticFiles(directory=STATIC_DIR / "fonts"), name="fonts")
 GENERATED_VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/media/videos", StaticFiles(directory=VIDEOS_DIR), name="videos")
 app.include_router(create_beacon_router(beacon_lab))

@@ -16,13 +16,13 @@
 
   // Categorize illuminance into qualitative lighting conditions
   function getLuxCategory(lux) {
-    if (lux < 1) return { text: "Pitch Black", bg: "rgba(100, 116, 139, 0.2)", color: "#cbd5e1" };
-    if (lux < 20) return { text: "Very Dim / Night", bg: "rgba(99, 102, 241, 0.2)", color: "#a5b4fc" };
-    if (lux < 100) return { text: "Dim Indoor / Hallway", bg: "rgba(56, 189, 248, 0.2)", color: "#7dd3fc" };
-    if (lux < 500) return { text: "Office / Workspace", bg: "rgba(16, 185, 129, 0.2)", color: "#6ee7b7" };
-    if (lux < 1500) return { text: "Bright Studio / Lab", bg: "rgba(245, 158, 11, 0.2)", color: "#fcd34d" };
-    if (lux < 10000) return { text: "Daylight / Overcast", bg: "rgba(249, 115, 22, 0.2)", color: "#fdba74" };
-    return { text: "Direct Sunlight", bg: "rgba(239, 68, 68, 0.2)", color: "#fca5a5" };
+    if (lux < 1) return { text: "Pitch Black", bg: "transparent", color: "#a1a1a1" };
+    if (lux < 20) return { text: "Very Dim / Night", bg: "transparent", color: "#a1a1a1" };
+    if (lux < 100) return { text: "Dim Indoor / Hallway", bg: "transparent", color: "#a1a1a1" };
+    if (lux < 500) return { text: "Office / Workspace", bg: "transparent", color: "#a1a1a1" };
+    if (lux < 1500) return { text: "Bright Studio / Lab", bg: "transparent", color: "#a1a1a1" };
+    if (lux < 10000) return { text: "Daylight / Overcast", bg: "transparent", color: "#a1a1a1" };
+    return { text: "Direct Sunlight", bg: "transparent", color: "#a1a1a1" };
   }
 
   // Device connection alert banner controller
@@ -34,14 +34,14 @@
       alertBox.className = 'device-alert-banner';
       const container = document.querySelector('.dashboard-container');
       if (container) {
-        container.insertBefore(alertBox, container.querySelector('.metrics-grid'));
+        container.insertBefore(alertBox, container.firstElementChild);
       }
     }
     if (show) {
       alertBox.innerHTML = `
         <div class="alert-content">
-          <span>⚠️ <strong>Hardware notice:</strong> ${message || "No Android device detected on ADB."}</span>
-          <button id="btn-quick-mock" class="btn-mock-switch">Switch to Simulated (Mock)</button>
+          <span><strong>No device.</strong> ${message || "No Android device detected on ADB."}</span>
+          <button id="btn-quick-mock" class="btn-mock-switch">Use simulated sensor</button>
         </div>
       `;
       alertBox.style.display = 'block';
@@ -75,13 +75,13 @@
 
     if (level === "success") {
       statusDot.style.backgroundColor = "var(--success)";
-      statusDot.style.boxShadow = "0 0 8px var(--success)";
-      statusPill.style.color = "var(--success)";
+      statusDot.style.boxShadow = "none";
+      statusPill.style.color = "";
       statusPill.style.borderColor = "rgba(16, 185, 129, 0.3)";
       showDeviceAlert(false);
     } else if (level === "warning") {
       statusDot.style.backgroundColor = "var(--warning)";
-      statusDot.style.boxShadow = "0 0 8px var(--warning)";
+      statusDot.style.boxShadow = "none";
       statusPill.style.color = "var(--warning)";
       statusPill.style.borderColor = "rgba(245, 158, 11, 0.3)";
       if (text.includes("No Android") || text.includes("offline") || text.includes("unauthorized") || text.includes("error")) {
@@ -89,7 +89,7 @@
       }
     } else {
       statusDot.style.backgroundColor = "var(--danger)";
-      statusDot.style.boxShadow = "0 0 8px var(--danger)";
+      statusDot.style.boxShadow = "none";
       statusPill.style.color = "var(--danger)";
       statusPill.style.borderColor = "rgba(239, 68, 68, 0.3)";
       if (text.includes("No Android") || text.includes("Device connection error") || text.includes("offline")) {
@@ -153,7 +153,7 @@
     const dispVal = isProc
       ? `${pVal >= 0 ? '+' : ''}${pVal.toFixed(2)} norm`
       : `${sample.lux.toFixed(1)} lx`;
-    return `<span>${timeStr}</span><span style="color: var(--accent); font-weight: bold;">${dispVal}</span>`;
+    return `<span>${timeStr}</span><span class="log-val">${dispVal}</span>`;
   }
 
   // Re-render the entire Live FIFO log list from recent samples in active view mode
@@ -180,20 +180,20 @@
 
     if (chartManager.dataMode === 'raw' || chartManager.preprocessorId === 'passthrough') {
       badge.textContent = 'Raw Lux (lx)';
-      badge.style.background = 'rgba(245, 158, 11, 0.18)';
-      badge.style.color = '#fbbf24';
+      badge.style.background = '';
+      badge.style.color = 'var(--series-raw)';
     } else if (chartManager.preprocessorId === 'minmax_scaler') {
       badge.textContent = 'Min-Max [0.0 – 1.0]';
-      badge.style.background = 'rgba(16, 185, 129, 0.18)';
-      badge.style.color = '#34d399';
+      badge.style.background = '';
+      badge.style.color = 'var(--series-minmax)';
     } else if (chartManager.preprocessorId === 'standard_scaler') {
       badge.textContent = 'Z-Score Normalized (σ)';
-      badge.style.background = 'rgba(56, 189, 248, 0.18)';
-      badge.style.color = '#38bdf8';
+      badge.style.background = '';
+      badge.style.color = 'var(--accent)';
     } else {
       badge.textContent = chartManager.preprocessorLabel || chartManager.preprocessorId;
-      badge.style.background = 'rgba(167, 139, 250, 0.18)';
-      badge.style.color = '#c4b5fd';
+      badge.style.background = '';
+      badge.style.color = 'var(--series-other)';
     }
   }
 
@@ -453,8 +453,8 @@
 
     const catBadge = document.getElementById('lux-category');
     catBadge.textContent = 'Waiting for data...';
-    catBadge.style.background = 'rgba(100, 116, 139, 0.2)';
-    catBadge.style.color = '#cbd5e1';
+    catBadge.style.background = 'transparent';
+    catBadge.style.color = '';
 
     document.getElementById('log-list').innerHTML =
       '<li class="log-entry"><span>Buffer cleared. Waiting for events...</span><span>--</span></li>';

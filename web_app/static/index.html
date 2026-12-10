@@ -3,229 +3,220 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ambient Light Sensor (ALS) Live Monitor</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <title>ALS Lab · ambient light covert channel</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/css/style.css?v=13">
+  <link rel="stylesheet" href="/css/style.css?v=22">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <div class="dashboard-container">
-    <!-- Top Header -->
-    <header>
-      <div class="brand-section">
-        <div class="brand-icon">💡</div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#live">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">ALS Lab</span>
+      </a>
+      <nav class="topnav" aria-label="Sections">
+        <a href="#live">Live</a>
+        <a href="#transmit">Transmit</a>
+        <a href="#beacon-lab">Lab</a>
+      </nav>
+      <div class="status-pill" id="status-pill" title="Sensor stream status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Connecting</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <!-- ============================== LIVE ============================== -->
+    <section class="section" id="live">
+      <div class="section-head">
         <div>
-          <h1>Ambient Light Sensor Live Stream</h1>
-          <div class="sensor-subtitle" id="sensor-name">Connecting to sensor...</div>
+          <h2>Live signal</h2>
+          <p class="section-sub" id="sensor-name">Connecting to sensor...</p>
+        </div>
+        <div class="toolbar">
+          <select id="source-select" title="Data source">
+            <option value="device">Device (Android SDK)</option>
+            <option value="mock">Simulated (mock)</option>
+          </select>
+          <select id="preprocessor-select" title="Receiver preprocessor">
+            <option value="standard_scaler">Z-score</option>
+            <option value="minmax_scaler">Min-max (0 to 1)</option>
+            <option value="passthrough">Passthrough (raw)</option>
+          </select>
+          <div class="segmented is-hidden" role="group" aria-label="Signal display mode">
+            <button type="button" id="btn-top-view-processed" data-view-mode="processed" class="active">Preprocessed</button>
+            <button type="button" id="btn-top-view-raw" data-view-mode="raw">Raw lux</button>
+          </div>
+          <button id="btn-pause" class="btn-ghost" title="Pause or resume streaming">
+            <span id="pause-icon" class="icon-glyph">⏸</span> <span id="pause-text">Pause</span>
+          </button>
+          <button id="btn-clear" class="btn-ghost" title="Clear recorded samples">Clear</button>
+          <button id="btn-export" class="btn-ghost" title="Download recorded samples as CSV">Export CSV</button>
         </div>
       </div>
 
-      <div class="controls-toolbar">
-        <div class="status-pill" id="status-pill">
-          <div class="status-dot" id="status-dot"></div>
-          <span id="status-text">Connecting</span>
-        </div>
-
-        <select id="source-select" title="Switch data ingestion source">
-          <option value="device">Device (Android SDK)</option>
-          <option value="mock">Simulated (Mock)</option>
-        </select>
-
-        <select id="preprocessor-select" title="Switch receiver time-series preprocessor">
-          <option value="standard_scaler">Preprocessor: Z-Score (Mean & Std)</option>
-          <option value="minmax_scaler">Preprocessor: Min-Max (0 to 1)</option>
-          <option value="passthrough">Preprocessor: Passthrough (Raw)</option>
-        </select>
-
-        <div class="signal-view-nav" role="group" aria-label="Signal display mode">
-          <button type="button" id="btn-top-view-processed" data-view-mode="processed" class="active" title="View preprocessed/normalized time-series signal">Preprocessed</button>
-          <button type="button" id="btn-top-view-raw" data-view-mode="raw" title="View raw illuminance in lux">Raw Lux</button>
-        </div>
-
-        <button id="btn-pause" title="Pause or Resume streaming">
-          <span id="pause-icon">⏸</span> <span id="pause-text">Pause</span>
-        </button>
-
-        <button id="btn-clear" class="btn-danger" title="Clear recorded samples">
-          🗑 Clear
-        </button>
-
-        <button id="btn-export" title="Export recorded samples to CSV">
-          📥 Export CSV
-        </button>
-      </div>
-    </header>
-
-    <!-- Metrics Cards Grid -->
-    <section class="metrics-grid">
-      <!-- Hero Card: Current Illuminance & Preprocessed Signal -->
-      <div class="metric-card hero">
-        <div class="metric-label">
-          <span id="metric-main-title">Preprocessed Signal</span>
-          <span id="rate-badge" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent);">-- Hz</span>
-        </div>
-        <div class="metric-val">
-          <span id="val-current">--</span>
-          <span class="metric-unit" id="val-unit">norm</span>
-        </div>
-        <div id="processed-val-badge" style="font-family: var(--font-mono); font-size: 11px; color: var(--accent); margin-bottom: 6px;">Raw Input: -- lux</div>
-        <div class="lux-tag" id="lux-category" style="background: rgba(100, 116, 139, 0.2); color: #cbd5e1;">Analyzing...</div>
-      </div>
-
-      <!-- Mean (Average) -->
-      <div class="metric-card">
-        <div class="metric-label">
-          <span>Mean (μ)</span>
-          <span style="font-size: 11px; color: var(--text-muted);">Average</span>
-        </div>
-        <div class="metric-val">
-          <span id="val-mean">--</span>
-          <span class="metric-unit metric-dynamic-unit">norm</span>
-        </div>
-        <div class="metric-sub" id="sub-mean">Window mean</div>
-      </div>
-
-      <!-- Standard Deviation (Variation / Noise) -->
-      <div class="metric-card">
-        <div class="metric-label">
-          <span>Std Dev (σ)</span>
-          <span style="font-size: 11px; color: var(--text-muted);">Variation</span>
-        </div>
-        <div class="metric-val">
-          <span id="val-std">--</span>
-          <span class="metric-unit metric-dynamic-unit">norm</span>
-        </div>
-        <div class="metric-sub" id="sub-std">± 0.0% rel. noise</div>
-      </div>
-
-      <!-- Min & Max Extrema -->
-      <div class="metric-card">
-        <div class="metric-label">
-          <span>Min / Max Extremes</span>
-          <span style="font-size: 11px; color: var(--text-muted);">Bounds</span>
-        </div>
-        <div class="metric-val" style="font-size: 24px;">
-          <span id="val-min">--</span> <span style="font-size: 16px; color: var(--text-muted);">/</span> <span id="val-max">--</span>
-          <span class="metric-unit metric-dynamic-unit" style="font-size: 14px;">norm</span>
-        </div>
-        <div class="metric-sub" id="sub-span">Range: -- norm</div>
-      </div>
-
-      <!-- Sample Count -->
-      <div class="metric-card">
-        <div class="metric-label">
-          <span>Recorded Samples</span>
-          <span style="font-size: 11px; color: var(--text-muted);">Total</span>
-        </div>
-        <div class="metric-val" style="font-size: 26px;">
-          <span id="val-count">0</span>
-        </div>
-        <div class="metric-sub" id="sub-uptime">Uptime: 00:00</div>
-      </div>
-    </section>
-
-    <!-- Optical Code Transmitter & Video Generator (Covert Channel Experiments) -->
-    <section class="transmitter-card">
-      <div class="transmitter-header">
-        <div class="transmitter-title">
-          <div class="transmitter-icon">📡</div>
-          <div>
-            <h2>Optical Code Transmitter</h2>
-            <div class="transmitter-subtitle" id="gen-desc">Select an image/video code generator for optical covert channel experiments</div>
+      <div class="metrics-grid">
+        <div class="metric hero">
+          <div class="metric-label"><span id="metric-main-title">Preprocessed signal</span> <span id="rate-badge" class="mono accent">-- Hz</span></div>
+          <div class="metric-val">
+            <span id="val-current">--</span>
+            <span class="metric-unit" id="val-unit">norm</span>
+          </div>
+          <div class="metric-foot">
+            <span id="processed-val-badge" class="mono">Raw input: -- lux</span>
+            <span class="lux-tag" id="lux-category">Analyzing...</span>
           </div>
         </div>
-        <div class="transmitter-top-actions">
-          <select id="gen-select" title="Choose optical code generator">
+        <div class="metric">
+          <div class="metric-label">Mean</div>
+          <div class="metric-val"><span id="val-mean">--</span> <span class="metric-unit metric-dynamic-unit">norm</span></div>
+          <div class="metric-sub" id="sub-mean">Window mean</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Std dev</div>
+          <div class="metric-val"><span id="val-std">--</span> <span class="metric-unit metric-dynamic-unit">norm</span></div>
+          <div class="metric-sub" id="sub-std">± 0.0% rel. noise</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Min / max</div>
+          <div class="metric-val"><span id="val-min">--</span><span class="sep">/</span><span id="val-max">--</span> <span class="metric-unit metric-dynamic-unit">norm</span></div>
+          <div class="metric-sub" id="sub-span">Range: -- norm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Samples</div>
+          <div class="metric-val"><span id="val-count">0</span></div>
+          <div class="metric-sub" id="sub-uptime">Uptime: 00:00</div>
+        </div>
+      </div>
+
+      <div class="chart-block">
+        <div class="chart-header">
+          <span id="chart-mode-badge" class="tag">Z-score normalized</span>
+          <div class="chart-controls-group">
+            <div class="segmented" role="group" aria-label="Chart signal display mode">
+              <button type="button" id="btn-view-processed" data-view-mode="processed" class="active">Preprocessed</button>
+              <button type="button" id="btn-view-raw" data-view-mode="raw">Raw lux</button>
+            </div>
+            <div class="segmented time-window-nav" role="group" aria-label="Time window">
+              <button data-window="10">10s</button>
+              <button data-window="30" class="active">30s</button>
+              <button data-window="60">60s</button>
+              <button data-window="120">2m</button>
+              <button data-window="0">All</button>
+            </div>
+          </div>
+        </div>
+        <div class="canvas-wrapper">
+          <canvas id="luxChart"></canvas>
+        </div>
+      </div>
+
+      <details class="disclosure">
+        <summary>Stream feed and diagnostics</summary>
+        <div class="panels-grid">
+          <div>
+            <div class="eyebrow">Latest samples</div>
+            <ul class="log-stream" id="log-list">
+              <li class="log-entry"><span>Waiting for sensor events...</span><span>--</span></li>
+            </ul>
+          </div>
+          <div>
+            <div class="eyebrow">Diagnostics</div>
+            <table class="key-value-table">
+              <tr><td>Sensor model</td><td id="tbl-sensor">Unknown</td></tr>
+              <tr><td>Backend</td><td id="tbl-source">Android SensorManager</td></tr>
+              <tr><td>Preprocessor</td><td id="tbl-preprocessor">Standard Scaler (Z-Score)</td></tr>
+              <tr><td>Decoder</td><td id="tbl-decoder">None (Monitoring)</td></tr>
+              <tr><td>Sampling rate</td><td id="tbl-hz">-- Hz (target ~5 Hz)</td></tr>
+              <tr><td>Connection</td><td id="tbl-status">Connecting</td></tr>
+              <tr><td>Time window</td><td id="tbl-window">30 seconds</td></tr>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ============================ TRANSMIT ============================ -->
+    <section class="section" id="transmit">
+      <div class="section-head">
+        <div>
+          <h2>Transmitter</h2>
+          <p class="section-sub" id="gen-desc">Pick a code generator to drive the screen.</p>
+        </div>
+        <div class="toolbar">
+          <select id="gen-select" title="Optical code generator">
             <option value="">Loading generators...</option>
           </select>
-          <button id="btn-fullscreen-toggle" class="btn-accent" title="Expand optical pattern to full screen / entire page">
-            ⛶ Full Page Mode
-          </button>
+          <button id="btn-fullscreen-toggle" class="btn-ghost" title="Show the pattern on the whole page">Full page</button>
         </div>
       </div>
 
       <div class="transmitter-body">
-        <!-- Controls Column -->
         <div class="transmitter-controls">
-          <div class="control-row">
-            <label for="code-input">Code Payload to Encode:</label>
+          <div class="field">
+            <label for="code-input">Payload</label>
             <div class="input-with-button">
               <input type="text" id="code-input" placeholder="e.g. 101100101" spellcheck="false">
-              <button id="btn-generate-code" class="btn-secondary" title="Ask generator to generate a new code">
-                🎲 New Code
-              </button>
+              <button id="btn-generate-code" class="btn-ghost" title="Generate a new code">New code</button>
             </div>
           </div>
 
-          <!-- Beacon only: live modulation amplitude (synced with Beacon Lab > Build) -->
-          <div class="control-grid-inline" id="beacon-tx-controls" style="display:none">
-            <div class="control-item">
-              <label for="tx-video">Play on:</label>
-              <select id="tx-video" title="Gray preview frames, or a rendered beacon video (Beacon Lab › Build)">
+          <div class="field-grid" id="beacon-tx-controls" style="display:none">
+            <div class="field">
+              <label for="tx-video">Play on</label>
+              <select id="tx-video" title="Gray preview frames, or a rendered beacon video (Lab › Build)">
                 <option value="">Gray preview (live frames)</option>
               </select>
             </div>
-            <div class="control-item">
-              <label for="tx-amp">Beacon amplitude (±% linear light):</label>
+            <div class="field">
+              <label for="tx-amp">Amplitude (±% linear light)</label>
               <input type="number" id="tx-amp" min="0" max="20" step="0.1" value="1">
             </div>
-            <div class="control-item">
-              <label for="tx-lock-amp">LOCK amplitude (±%, 0 = 3× amplitude):</label>
+            <div class="field">
+              <label for="tx-lock-amp">LOCK amplitude (±%, 0 = 3×)</label>
               <input type="number" id="tx-lock-amp" min="0" max="20" step="0.5" value="0">
             </div>
-            <div class="control-item">
-              <label>&nbsp;</label>
-              <span class="muted small" id="tx-amp-note">Changing it re-renders (and restarts) the transmission. Other parameters: Beacon Lab › Build.</span>
-            </div>
+            <p class="hint span-all" id="tx-amp-note">Changing it re-renders and restarts the transmission. Other parameters live in Lab › Build.</p>
           </div>
 
-          <div class="control-grid-inline">
-            <div class="control-item">
-              <label for="fps-range">Frame Rate (FPS):</label>
+          <div class="field-grid">
+            <div class="field">
+              <label for="fps-range">Frame rate</label>
               <div class="fps-control">
                 <input type="range" id="fps-range" min="1" max="25" value="5" step="0.5">
-                <span id="fps-val" class="rate-badge">5.0 Hz</span>
+                <span id="fps-val" class="mono">5.0 Hz</span>
               </div>
             </div>
-
-            <div class="control-item">
-              <label for="mode-select">Pattern Mode:</label>
+            <div class="field">
+              <label for="mode-select">Pattern</label>
               <select id="mode-select">
-                <option value="fullscreen">Full Area Solid</option>
-                <option value="patch">Centered Optical Target</option>
+                <option value="fullscreen">Full area</option>
+                <option value="patch">Centered target</option>
               </select>
             </div>
-
-            <div class="control-item">
-              <label>Looping:</label>
+            <div class="field">
+              <label>Loop</label>
               <label class="toggle-switch">
                 <input type="checkbox" id="loop-toggle" checked>
                 <span class="toggle-slider"></span>
-                <span style="font-size: 12px; margin-left: 6px; color: var(--text-muted);">Loop continuous</span>
+                <span class="toggle-text">Continuous</span>
               </label>
             </div>
           </div>
 
-          <div class="playback-buttons">
-            <button id="btn-render-load" class="btn-primary" title="Render image frames from code">
-              ⚡ Render & Load
-            </button>
-            <button id="btn-play-pause" class="btn-success" disabled title="Start or Pause optical transmission">
-              ▶ Start Transmission
-            </button>
-            <button id="btn-stop" class="btn-danger" disabled title="Reset transmission to start">
-              ⏹ Stop
-            </button>
-            <button id="btn-download-gif" class="btn-secondary" disabled title="Export as animated GIF">
-              💾 Export GIF
-            </button>
+          <div class="button-row">
+            <button id="btn-render-load" class="btn-primary" title="Render frames from the payload">Render &amp; load</button>
+            <button id="btn-play-pause" class="btn-success" disabled title="Start or pause transmission">▶ Start transmission</button>
+            <button id="btn-stop" class="btn-danger" disabled title="Reset to start">Stop</button>
+            <button id="btn-download-gif" class="btn-ghost" disabled title="Export as animated GIF">Export GIF</button>
           </div>
 
-          <!-- Playback Progress & Metadata -->
           <div class="playback-status-bar">
-            <div class="progress-container">
-              <div class="progress-bar" id="playback-progress" style="width: 0%;"></div>
-            </div>
+            <div class="progress-container"><div class="progress-bar" id="playback-progress" style="width: 0%;"></div></div>
             <div class="playback-info-row">
               <span id="playback-frame-counter">Frame: 0 / 0</span>
               <span id="playback-current-symbol" class="symbol-badge">Symbol: --</span>
@@ -233,21 +224,14 @@
             </div>
           </div>
 
-          <!-- Live receiver: what the phone decodes, in real time -->
           <div class="tx-receiver" id="tx-receiver">
             <div class="tx-rx-head">
-              <span>📱 Live receiver (phone)</span>
+              <span class="eyebrow">Receiver (phone)</span>
               <span class="mon-state" id="tx-rx-state">IDLE</span>
             </div>
             <div class="progress-container"><div class="progress-bar" id="tx-rx-progress" style="width:0%"></div></div>
-            <div class="tx-rx-row">
-              <span class="muted small">Sent</span>
-              <div class="mon-units" id="tx-rx-expected"></div>
-            </div>
-            <div class="tx-rx-row">
-              <span class="muted small">Detected</span>
-              <div class="mon-units" id="tx-rx-units"></div>
-            </div>
+            <div class="tx-rx-row"><span class="muted small">Sent</span><div class="mon-units" id="tx-rx-expected"></div></div>
+            <div class="tx-rx-row"><span class="muted small">Detected</span><div class="mon-units" id="tx-rx-units"></div></div>
             <div class="mon-result" id="tx-rx-result">Select the beacon generator and start a transmission.</div>
             <div class="muted small" id="tx-rx-sub"></div>
             <div class="muted small" id="tx-rx-history"></div>
@@ -259,16 +243,14 @@
           </div>
         </div>
 
-        <!-- Embedded Display Viewport (Embedded in page alongside measurements) -->
         <div class="transmitter-viewport-container">
           <div class="screen-frame" id="embedded-screen-frame">
             <div class="screen-display" id="screen-display">
               <div class="screen-placeholder" id="screen-placeholder">
-                <span style="font-size: 28px;">💡</span>
-                <span style="font-weight: 600;">Embedded Optical Screen</span>
-                <small style="color: var(--text-muted);">Click "Render & Load" to preview</small>
+                <span>Screen preview</span>
+                <small>Render &amp; load to preview the pattern</small>
               </div>
-              <img id="screen-image" class="screen-image" alt="Transmitter Frame" style="display: none;" />
+              <img id="screen-image" class="screen-image" alt="Transmitter frame" style="display: none;" />
               <video id="tx-video-el" class="screen-image tx-video" muted playsinline preload="auto" style="display: none;"></video>
             </div>
             <div class="screen-overlay-info" id="screen-overlay-info">
@@ -280,23 +262,19 @@
       </div>
     </section>
 
-    <!-- Beacon Lab: video beacons, trials, campaigns, results -->
-    <section class="lab-card" id="beacon-lab">
-      <div class="transmitter-header">
-        <div class="transmitter-title">
-          <div class="transmitter-icon">🧪</div>
-          <div>
-            <h2>Beacon Lab</h2>
-            <div class="transmitter-subtitle">Render beacon videos, run trials and parameter sweeps, plot the results</div>
-          </div>
+    <section class="section lab-card" id="beacon-lab">
+      <div class="section-head">
+        <div>
+          <h2>Beacon Lab</h2>
+          <p class="section-sub">Render beacon videos, run trials and sweeps, plot the results.</p>
         </div>
-        <nav class="lab-tabs" role="tablist">
-          <button type="button" data-lab-tab="build" class="active">1 · Build</button>
-          <button type="button" data-lab-tab="trials">2 · Player &amp; Trials</button>
-          <button type="button" data-lab-tab="campaigns">3 · Campaigns</button>
-          <button type="button" data-lab-tab="results">4 · Results</button>
-        </nav>
       </div>
+      <nav class="lab-tabs" role="tablist">
+        <button type="button" data-lab-tab="build" class="active">Build</button>
+        <button type="button" data-lab-tab="trials">Player &amp; trials</button>
+        <button type="button" data-lab-tab="campaigns">Campaigns</button>
+        <button type="button" data-lab-tab="results">Results</button>
+      </nav>
 
       <!-- Live decoder monitor (always visible) -->
       <div class="lab-monitor" id="lab-monitor">
@@ -332,7 +310,7 @@
           <div>
             <div class="lab-row">
               <label>Beacon ID <input type="number" id="b-id" value="228" min="0"></label>
-              <button type="button" id="b-random-id" class="btn-secondary" title="Random ID">🎲</button>
+              <button type="button" id="b-random-id" class="btn-ghost" title="Random ID">Random</button>
               <label>Preset
                 <select id="b-preset">
                   <option value="">— custom —</option>
@@ -353,11 +331,11 @@
             <div class="lab-summary" id="b-summary">--</div>
             <div class="mini-chart"><canvas id="b-wave"></canvas></div>
             <div class="lab-row">
-              <button type="button" id="b-render" class="btn-primary">🎬 Render video</button>
-              <button type="button" id="b-render-force" class="btn-secondary" title="Re-render even if cached">↻ Force re-render</button>
+              <button type="button" id="b-render" class="btn-primary">Render video</button>
+              <button type="button" id="b-render-force" class="btn-ghost" title="Re-render even if cached">Force re-render</button>
             </div>
             <div class="lab-subtitle">Render queue</div>
-            <ul class="job-list" id="b-jobs"><li class="muted">No job</li></ul>
+            <ul class="job-list" id="b-jobs"><li class="muted">Render queue is empty</li></ul>
           </div>
         </div>
       </div>
@@ -382,11 +360,11 @@
                   <option value="reference">A · reference (no beacon)</option>
                 </select>
               </label>
-              <button type="button" id="p-ab" class="btn-secondary" title="Side by side A/B, synchronized">⇆ A/B side by side</button>
+              <button type="button" id="p-ab" class="btn-ghost" title="Side by side A/B, synchronized">A/B side by side</button>
               <button type="button" id="p-play" class="btn-success">▶ Play</button>
-              <button type="button" id="p-fs" class="btn-accent">⛶ Fullscreen play</button>
+              <button type="button" id="p-fs" class="btn-ghost">Fullscreen</button>
             </div>
-            <div class="lab-subtitle">Trial conditions (saved with the results)</div>
+            <div class="lab-subtitle">Trial conditions <span class="muted">· saved with the results</span></div>
             <div class="lab-row wrap">
               <label>Distance (cm) <input type="number" id="c-distance" value="3" step="0.5"></label>
               <label>Angle (°) <input type="number" id="c-angle" value="0" step="5" title="Horizontal angle: phone turned sideways vs. the screen normal"></label>
@@ -399,9 +377,9 @@
               <label class="grow">Notes <input type="text" id="c-notes"></label>
             </div>
             <div class="lab-row">
-              <button type="button" id="t-run" class="btn-primary">🔬 Run trial (fullscreen)</button>
-              <button type="button" id="t-baseline" class="btn-secondary" title="Play the reference video (same content, no beacon) with this exact setup. Its sensor trace is subtracted from the beacon trials of the same content and conditions (measured-baseline decoding).">📏 Record baseline pass</button>
-              <button type="button" id="t-stop" class="btn-danger" disabled>⏹ Abort trial</button>
+              <button type="button" id="t-run" class="btn-primary">Run trial</button>
+              <button type="button" id="t-baseline" class="btn-ghost" title="Play the reference video (same content, no beacon) with this exact setup. Its sensor trace is subtracted from the beacon trials of the same content and conditions (measured-baseline decoding).">Record baseline pass</button>
+              <button type="button" id="t-stop" class="btn-danger" disabled>Abort</button>
               <span class="muted" id="t-status"></span>
             </div>
           </div>
@@ -412,16 +390,19 @@
       <div class="lab-pane" data-lab-pane="campaigns">
         <div class="lab-grid">
           <div>
-            <div class="lab-subtitle">Ready-made experiments (gray video, FSK default, ID 228) — click, wait for the renders, then ▶ Run</div>
-            <div class="exp-presets" id="k-presets"></div>
-            <div class="lab-subtitle">Batch — create the checked experiments at once, then run them back to back (one fullscreen session, setup prompts only)</div>
+            <div class="lab-subtitle">Batch</div>
+            <p class="hint">Create the checked experiments at once, then run them back to back in one fullscreen session. You only answer the setup prompts.</p>
             <div class="batch-list" id="k-batch-list"></div>
             <div class="lab-row">
-              <button type="button" id="k-batch-create" class="btn-primary">📦 Create batch &amp; queue renders</button>
+              <button type="button" id="k-batch-create" class="btn-primary">Create batch &amp; queue renders</button>
               <button type="button" id="k-batch-run" class="btn-success" disabled>▶ Run batch</button>
               <span class="muted" id="k-batch-info"></span>
             </div>
-            <div class="lab-subtitle">New campaign — base parameters = the Build tab</div>
+            <div class="lab-subtitle">Ready-made experiments</div>
+            <p class="hint">Click one, wait for the renders, then run it.</p>
+            <div class="exp-presets" id="k-presets"></div>
+            <div class="lab-subtitle">New campaign</div>
+            <p class="hint">Base parameters come from the Build tab.</p>
             <div class="lab-row wrap">
               <label class="grow">Name <input type="text" id="k-name" placeholder="e.g. amplitude sweep gray vs bbb"></label>
               <label>Trials / point <input type="number" id="k-n" value="3" min="1"></label>
@@ -435,21 +416,21 @@
               </label>
               <label id="k-idlist-wrap" style="display:none">ID list <input type="text" id="k-idlist" placeholder="0,85,170,255"></label>
             </div>
-            <div class="lab-subtitle">Swept parameters (cartesian product, max 3)</div>
+            <div class="lab-subtitle">Swept parameters <span class="muted">· cartesian product, max 3</span></div>
             <div id="k-sweeps"></div>
             <div class="lab-row">
-              <button type="button" id="k-add-sweep" class="btn-secondary">＋ Add swept parameter</button>
+              <button type="button" id="k-add-sweep" class="btn-ghost">+ Add parameter</button>
               <span class="muted" id="k-grid-info"></span>
             </div>
-            <div class="lab-subtitle">Physical conditions swept (operator changes the setup between blocks, max 2)</div>
+            <div class="lab-subtitle">Physical conditions <span class="muted">· changed by hand between blocks, max 2</span></div>
             <div id="k-csweeps"></div>
             <div class="lab-row">
-              <button type="button" id="k-add-csweep" class="btn-secondary">＋ Add physical condition</button>
-              <span class="muted">e.g. distance_cm = 1,3,5,10,20 · angle_deg = 0,15,30,45,60 · flashlight_level = 0,1,2,3,4. Other conditions come from the Trial conditions form.</span>
+              <button type="button" id="k-add-csweep" class="btn-ghost">+ Add condition</button>
+              <span class="muted small">e.g. distance_cm = 1,3,5,10,20 · angle_deg = 0,15,30,45,60 · flashlight_level = 0,1,2,3,4. Other conditions come from the Trial conditions form.</span>
             </div>
             <div class="lab-row">
               <label>Settle before play (s) <input type="number" id="k-settle" value="3" min="0" step="0.5"></label>
-              <button type="button" id="k-create" class="btn-primary">📋 Create campaign &amp; queue renders</button>
+              <button type="button" id="k-create" class="btn-primary">Create campaign &amp; queue renders</button>
             </div>
           </div>
           <div>
@@ -458,8 +439,8 @@
             <div class="lab-subtitle" id="k-detail-title">Points</div>
             <div class="table-wrap"><table class="data-table" id="k-points"></table></div>
             <div class="lab-row">
-              <button type="button" id="k-run" class="btn-success" disabled>▶ Run campaign (fullscreen loop)</button>
-              <button type="button" id="k-stop" class="btn-danger" disabled>⏹ Stop</button>
+              <button type="button" id="k-run" class="btn-success" disabled>▶ Run campaign</button>
+              <button type="button" id="k-stop" class="btn-danger" disabled>Stop</button>
               <span class="muted" id="k-status"></span>
             </div>
           </div>
@@ -501,8 +482,8 @@
               <option value="content_interference">Content interference (× beacon)</option>
             </select>
           </label>
-          <button type="button" id="r-refresh" class="btn-secondary">↻ Refresh</button>
-          <button type="button" id="r-export" class="btn-secondary">📥 Results CSV</button>
+          <button type="button" id="r-refresh" class="btn-ghost">Refresh</button>
+          <button type="button" id="r-export" class="btn-ghost">Export CSV</button>
         </div>
         <div class="results-chart"><canvas id="r-chart"></canvas></div>
         <div class="table-wrap"><table class="data-table" id="r-agg"></table></div>
@@ -518,7 +499,7 @@
           <label>Start
             <select id="a-start"><option value="first">first sample</option><option value="auto">auto (LOCK only)</option></select>
           </label>
-          <button type="button" id="a-run" class="btn-secondary">🔎 Analyze</button>
+          <button type="button" id="a-run" class="btn-ghost">Analyze</button>
         </div>
         <pre class="analysis-out" id="a-out"></pre>
       </div>
@@ -529,7 +510,7 @@
       <video id="lab-fs-video" muted playsinline preload="auto"></video>
       <div class="lab-fs-hud" id="lab-fs-hud">
         <span id="lab-fs-info">--</span>
-        <button type="button" id="lab-fs-close" class="hud-btn hud-btn-close">✕ Exit (Esc)</button>
+        <button type="button" id="lab-fs-close" class="hud-btn hud-btn-close">Exit (Esc)</button>
       </div>
       <div class="lab-fs-prompt" id="lab-fs-prompt">
         <div class="lab-fs-prompt-title" id="lab-fs-prompt-title">Change the setup</div>
@@ -540,88 +521,13 @@
       </div>
     </div>
 
-    <!-- Real-Time Chart -->
-    <section class="chart-card">
-      <div class="chart-header">
-        <div class="chart-title">
-          <span>📈 Real-Time Sensor Time-Series</span>
-          <span id="chart-mode-badge" style="font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.15); color: var(--accent); font-family: var(--font-mono);">Z-Score Normalized</span>
-        </div>
-        <div class="chart-controls-group">
-          <div class="signal-view-nav" role="group" aria-label="Chart signal display mode">
-            <button type="button" id="btn-view-processed" data-view-mode="processed" class="active" title="View preprocessed/normalized time-series signal">Preprocessed (Normalized)</button>
-            <button type="button" id="btn-view-raw" data-view-mode="raw" title="View raw lux readings">Raw Lux (lx)</button>
-          </div>
-          <div class="time-window-nav">
-            <button data-window="10">10s</button>
-            <button data-window="30" class="active">30s</button>
-            <button data-window="60">60s</button>
-            <button data-window="120">2m</button>
-            <button data-window="0">All</button>
-          </div>
-        </div>
-      </div>
-      <div class="canvas-wrapper">
-        <canvas id="luxChart"></canvas>
-      </div>
-    </section>
+      </main>
 
-    <!-- Information & Streaming Panels -->
-    <section class="panels-grid">
-      <!-- Live FIFO Log Stream -->
-      <div class="panel-card">
-        <div class="panel-header">
-          <span>Streaming Feed (Latest)</span>
-          <span style="font-size: 11px; text-transform: none; color: var(--accent);">Live FIFO</span>
-        </div>
-        <ul class="log-stream" id="log-list">
-          <li class="log-entry"><span>Waiting for sensor events...</span><span>--</span></li>
-        </ul>
-      </div>
-
-      <!-- Environment & Diagnostic Info -->
-      <div class="panel-card">
-        <div class="panel-header">Environment & Diagnostics</div>
-        <table class="key-value-table">
-          <tr>
-            <td>Sensor Model</td>
-            <td id="tbl-sensor">Unknown</td>
-          </tr>
-          <tr>
-            <td>Active Backend</td>
-            <td id="tbl-source">Android SensorManager</td>
-          </tr>
-          <tr>
-            <td>Receiver Preprocessor</td>
-            <td id="tbl-preprocessor">Standard Scaler (Z-Score)</td>
-          </tr>
-          <tr>
-            <td>Receiver Decoder</td>
-            <td id="tbl-decoder">None (Monitoring)</td>
-          </tr>
-          <tr>
-            <td>Sampling Frequency</td>
-            <td id="tbl-hz">-- Hz (Target ~5 Hz)</td>
-          </tr>
-          <tr>
-            <td>Connection Status</td>
-            <td id="tbl-status">Connecting</td>
-          </tr>
-          <tr>
-            <td>Active Time Window</td>
-            <td id="tbl-window">30 seconds</td>
-          </tr>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <!-- Fullscreen / Whole Page Mode Overlay -->
+  <!-- Full page mode overlay (transmitter) -->
   <div id="fullscreen-overlay" class="fullscreen-overlay">
-    <img id="fullscreen-image" class="fullscreen-image" alt="Fullscreen Frame" />
-    <!-- Live receiver mirror (same Sent / Detected view as the embedded panel) -->
+    <img id="fullscreen-image" class="fullscreen-image" alt="Fullscreen frame" />
     <div class="fs-receiver" id="fullscreen-rx">
-      <div class="tx-rx-head"><span>📱 Live receiver</span><span class="mon-state" id="fs-rx-state">IDLE</span></div>
+      <div class="tx-rx-head"><span class="eyebrow">Receiver</span><span class="mon-state" id="fs-rx-state">IDLE</span></div>
       <div class="tx-rx-row"><span class="muted small">Sent</span><div class="mon-units" id="fs-rx-expected"></div></div>
       <div class="tx-rx-row"><span class="muted small">Detected</span><div class="mon-units" id="fs-rx-units"></div></div>
       <div class="mon-result" id="fs-rx-result"></div>
@@ -635,16 +541,14 @@
       </div>
       <div class="hud-right">
         <button id="btn-fullscreen-play" class="hud-btn">⏸ Pause</button>
-        <button id="btn-fullscreen-close" class="hud-btn hud-btn-close" title="Exit Fullscreen (Esc)">✕ Exit Full Page</button>
+        <button id="btn-fullscreen-close" class="hud-btn hud-btn-close" title="Exit (Esc)">Exit</button>
       </div>
     </div>
   </div>
 
-  <!-- Client-side Scripts -->
-  <script src="/js/chart_manager.js?v=6"></script>
-  <script src="/js/app.js?v=6"></script>
-  <script src="/js/transmitter.js?v=16"></script>
-  <script src="/js/beacon.js?v=19"></script>
+  <script src="/js/chart_manager.js?v=8"></script>
+  <script src="/js/app.js?v=7"></script>
+  <script src="/js/transmitter.js?v=17"></script>
+  <script src="/js/beacon.js?v=22"></script>
 </body>
 </html>
-

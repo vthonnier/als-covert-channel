@@ -47,7 +47,20 @@
     ['Source & encoding', ['source', 'source_start_s', 'gray_level', 'width', 'fps', 'crf', 'preset', 'dither', 'dither_block', 'build_reference']],
   ];
 
-  // Recommended since the 2026-12-06 batches (docs/RESULTS_2026-12-06b.md): high tones
+  // Human-readable labels for the Build form (the raw key stays in the tooltip).
+  const LABELS = {
+    scheme: 'Scheme', amplitude_pct: 'Amplitude (%)', id_bits: 'ID bits', checksum: 'Checksum', repeats: 'Repeats',
+    preamble: 'LOCK preamble', lock_freq: 'LOCK tone (Hz)', lock_s: 'LOCK length (s)', lock_amplitude_pct: 'LOCK amplitude (%)',
+    gap_s: 'Gap (s)', lead_s: 'Lead-in (s)', tail_s: 'Tail (s)',
+    freqs: 'Tones (Hz)', slot_s: 'Slot (s)', margin_s: 'Slot margin (s)',
+    chip_rate: 'Chip rate (Hz)', pn_length: 'PN length',
+    adaptive: 'Adaptive gain', adaptive_target_luma: 'Target luma', adaptive_max_pct: 'Max amplitude (%)',
+    adaptive_window_s: 'Window (s)', start_mode: 'Start',
+    source: 'Source', source_start_s: 'Source start (s)', gray_level: 'Gray level', width: 'Width (px)', fps: 'FPS',
+    crf: 'CRF', preset: 'x264 preset', dither: 'Dither', dither_block: 'Dither block (px)', build_reference: 'Reference video',
+  };
+
+  // Recommended since the 2026-12-06 batches (docs/results/2026-12-06b.md): high tones
   // with 10 s slots or PN, and the content-adaptive beacon (boost on dark content,
   // frame placed on the brightest stretch of the clip).
   const ADAPTIVE_ON = { adaptive: 'boost', adaptive_target_luma: 0.3, adaptive_max_pct: 12, adaptive_window_s: 2, start_mode: 'brightest' };
@@ -105,7 +118,7 @@
       const rows = keys.filter((k) => schema[k]).map((k) => {
         const spec = schema[k];
         const v = values[k] !== undefined ? values[k] : spec.default;
-        return `<label class="param" title="${esc(spec.description || '')}"><span>${esc(k)}</span>${inputFor(k, spec, v)}</label>`;
+        return `<label class="param" title="${esc(k)}${spec.description ? ` · ${esc(spec.description)}` : ''}"><span>${esc(LABELS[k] || k)}</span>${inputFor(k, spec, v)}</label>`;
       }).join('');
       return `<fieldset data-group="${esc(title)}"><legend>${esc(title)}</legend>${rows}</fieldset>`;
     }).join('');
@@ -166,13 +179,13 @@
     if (!waveChart) {
       waveChart = new Chart($('b-wave').getContext('2d'), {
         type: 'line',
-        data: { datasets: [{ data: pts, borderColor: '#38bdf8', borderWidth: 1, pointRadius: 0, tension: 0 }] },
+        data: { datasets: [{ data: pts, borderColor: '#ffb224', borderWidth: 1, pointRadius: 0, tension: 0 }] },
         options: {
           animation: false, responsive: true, maintainAspectRatio: false, parsing: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { type: 'linear', title: { display: true, text: 't (s)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
-            y: { title: { display: true, text: 'gain (%)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            x: { type: 'linear', title: { display: true, text: 't (s)', color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { display: false }, border: { display: false } },
+            y: { title: { display: true, text: 'gain (%)', color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
           },
         },
       });
@@ -220,7 +233,7 @@
     try {
       const { jobs } = await api('/api/beacon/jobs');
       busy = jobs.some((j) => j.status === 'queued' || j.status === 'running');
-      $('b-jobs').innerHTML = jobs.length === 0 ? '<li class="muted">No job</li>' : jobs.slice(0, 12).map((j) => `
+      $('b-jobs').innerHTML = jobs.length === 0 ? '<li class="muted">Render queue is empty</li>' : jobs.slice(0, 12).map((j) => `
         <li class="job ${j.status}">
           <div class="job-head"><code>${esc(j.video_id)}</code><span>${esc(j.status)}</span></div>
           <div class="progress-container"><div class="progress-bar" style="width:${(j.progress * 100).toFixed(1)}%"></div></div>
@@ -252,12 +265,12 @@
         <td>${fmt(a.content_interference, 2)}</td>
         <td class="${a.lock_pred_ok === false ? 'ko' : a.lock_pred_ok ? 'ok' : ''}" title="ideal-sensor LOCK SNR (scene fluctuation as noise) / ratio; live detector needs SNR ≥ 8">${fmt(a.lock_pred_snr, 1)}</td>
         <td>${fmt(v.video.duration_s, 0)}s</td>
-        <td class="actions"><button type="button" data-load="${esc(v.video_id)}">Load</button><button type="button" class="btn-danger" data-del="${esc(v.video_id)}">🗑</button></td>
+        <td class="actions"><button type="button" data-load="${esc(v.video_id)}">Load</button><button type="button" class="btn-danger" data-del="${esc(v.video_id)}">Delete</button></td>
       </tr>`;
     }).join('');
     $('v-table').innerHTML = `<thead><tr><th>video</th><th>ID</th><th>scheme</th><th>amp %</th><th>source</th>
       <th title="Amplitude measured after x264 encoding (%)">realized %</th><th title="Scene luminance fluctuation at the beacon frequencies, relative to the beacon amplitude">content ×</th><th title="Predicted LOCK SNR with an ideal sensor (needs ≥ 8)">LOCK SNR</th><th>dur</th><th></th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="10" class="muted">No video rendered yet (Build tab)</td></tr>'}</tbody>`;
+      <tbody>${rows || '<tr><td colspan="10" class="muted">No rendered video yet. Render one in the Build tab.</td></tr>'}</tbody>`;
     $('v-table').querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => loadVideo(b.dataset.load)));
     $('v-table').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
       if (!confirm('Delete this video (and its reference)?')) return;
@@ -628,7 +641,7 @@
     { id: 'E16', name: 'E16 fast 8-FSK × 3 repetitions on every clip', base: { ...FAST_REAL, repeats: 3 }, dynamicSource: true, realOnly: true, estSources: 5,
       desc: 'E11 on other content: fast 8-FSK 6 %, frame sent 3 times (85.5 s, soft-combined), every clip, 55 cm, 3 trials. Separates the repetition gain from the brighter BBB segment.',
       sweep: {}, csweep: { distance_cm: [55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
-    // ---- batch of 2026-12-07 (docs/RESULTS_2026-12-06b.md): confirmation of the
+    // ---- batch of 2026-12-07 (docs/results/2026-12-06b.md): confirmation of the
     // content-adaptive beacon on every clip, n = 5, all 35 cm then all 55 cm.
     { id: 'E17', name: 'E17 PN + adaptive beacon, every clip', base: { ...VIDEO_BASE, ...PRESETS.pn_adaptive, build_reference: true },
       dynamicSource: true, realOnly: true, estSources: 5, batch: true,
@@ -896,7 +909,7 @@
         const same = moveKeys.length && luxAtOpen && now !== null && Math.abs(now - luxAtOpen) / luxAtOpen < 0.08;
         if (same && !warned) {
           warned = true;
-          $('lab-fs-prompt-body').innerHTML = `<b style="color:#e5484d">The light did not change (${luxAtOpen.toFixed(0)} → ${now.toFixed(0)} lux): did you really move the phone to ${moveKeys.map((k) => `${esc(k)} = ${esc(values[k])}`).join(', ')}?</b><br>Move it, or press Continue again to keep going anyway.`;
+          $('lab-fs-prompt-body').innerHTML = `<b style="color:var(--danger)">The light did not change (${luxAtOpen.toFixed(0)} → ${now.toFixed(0)} lux): did you really move the phone to ${moveKeys.map((k) => `${esc(k)} = ${esc(values[k])}`).join(', ')}?</b><br>Move it, or press Continue again to keep going anyway.`;
           go.textContent = 'Continue anyway';
           return;
         }
@@ -955,8 +968,8 @@
       list.map((c) => `<tr class="${c.campaign_id === selectedCampaign ? 'selected' : ''}">
         <td>${esc(c.name)}</td><td>${esc(Object.entries({ ...c.sweep, ...(c.condition_sweep || {}) }).map(([k, v]) => `${k}=[${v.join(', ')}]`).join(' × ') || '—')}</td>
         <td>${c.videos_ready}/${c.n_points}</td><td>${c.trials_done}/${c.trials_total}</td>
-        <td class="actions"><button type="button" data-open="${c.campaign_id}">Open</button><button type="button" data-res="${c.campaign_id}">📈</button><button type="button" class="btn-danger" data-delc="${c.campaign_id}">🗑</button></td></tr>`).join('')
-      || '<tr><td colspan="5" class="muted">No campaign</td></tr>'}</tbody>`;
+        <td class="actions"><button type="button" data-open="${c.campaign_id}">Open</button><button type="button" data-res="${c.campaign_id}">Plot</button><button type="button" class="btn-danger" data-delc="${c.campaign_id}">🗑</button></td></tr>`).join('')
+      || '<tr><td colspan="5" class="muted">No campaign yet. Pick a ready-made experiment or create one.</td></tr>'}</tbody>`;
     $('k-table').querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { selectedCampaign = b.dataset.open; loadCampaigns(); }));
     $('k-table').querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', () => {
       $('r-campaign').value = b.dataset.res;
@@ -1091,7 +1104,7 @@
     loadTrialsTable();
   }
 
-  const PALETTE = ['#38bdf8', '#f59e0b', '#10b981', '#ef4444', '#a78bfa', '#f472b6', '#facc15', '#22d3ee'];
+  const PALETTE = ['#ffb224', '#52a9ff', '#3dd68c', '#ff6369', '#b18cff', '#f76ac0', '#e8e8e8', '#2ec8c8'];
   function drawResults(agg) {
     const metric = $('r-metric').value;
     const bySeries = {};
@@ -1111,12 +1124,12 @@
       options: {
         animation: false, responsive: true, maintainAspectRatio: false,
         plugins: {
-          legend: { labels: { color: '#cbd5e1' } },
+          legend: { labels: { color: '#bdbdbd', boxWidth: 10, boxHeight: 10 } },
           tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.raw.y, 3)} (n=${ctx.raw.n}${ctx.raw.sd ? `, sd ${fmt(ctx.raw.sd, 3)}` : ''})` } },
         },
         scales: {
-          x: { type: numericX ? 'linear' : 'category', title: { display: true, text: agg.x, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
-          y: { min: isRate ? 0 : undefined, max: isRate ? 1 : undefined, title: { display: true, text: metric, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+          x: { type: numericX ? 'linear' : 'category', title: { display: true, text: agg.x, color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { display: false }, border: { display: false } },
+          y: { min: isRate ? 0 : undefined, max: isRate ? 1 : undefined, title: { display: true, text: metric, color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
         },
       },
     };
@@ -1129,7 +1142,7 @@
       'informed_residual_pct', 'measured_residual_pct', 'known_unit_error_rate', 'known_min_ratio', 'lock_min_ratio', 'snr_db', 'signal_lux', 'lux_mean', 'lux_per_pct', 'noise_lux', 'latency_s', 'realized_amplitude_pct', 'content_interference'];
     $('r-agg').innerHTML = `<thead><tr>${agg.series ? `<th>${esc(agg.series)}</th>` : ''}<th>${esc(agg.x)}</th>${keys.map((k) => `<th>${k.replace(/_/g, ' ')}</th>`).join('')}</tr></thead><tbody>${
       agg.points.map((p) => `<tr>${agg.series ? `<td>${esc(p.series)}</td>` : ''}<td>${esc(p.x)}</td>${keys.map((k) => `<td>${fmt(p[k], 3)}</td>`).join('')}</tr>`).join('')
-      || `<tr><td colspan="${keys.length + 2}" class="muted">No completed trial yet</td></tr>`}</tbody>`;
+      || `<tr><td colspan="${keys.length + 2}" class="muted">No completed trial yet.</td></tr>`}</tbody>`;
   }
 
   async function loadTrialsTable() {
@@ -1147,7 +1160,7 @@
         <td>${fmt(r.known_min_ratio, 2)}</td><td>${fmt(r.lux_per_pct, 3)}</td><td>${fmt(r.noise_lux, 3)}</td><td>${fmt(r.latency_s, 3)}</td>
         <td class="actions"><button type="button" data-detail="${esc(r.trial_id)}">ⓘ</button><a href="/api/beacon/trials/${encodeURIComponent(r.trial_id)}/samples.csv">CSV</a>
           <button type="button" data-rean="${esc(r.trial_id)}" title="Re-run offline analysis">↻</button><button type="button" class="btn-danger" data-delt="${esc(r.trial_id)}">🗑</button></td></tr>`).join('')
-      || '<tr><td colspan="16" class="muted">No trial yet</td></tr>'}</tbody>`;
+      || '<tr><td colspan="16" class="muted">No trial yet. Run one from Player &amp; trials or a campaign.</td></tr>'}</tbody>`;
     const t = $('r-trials');
     t.querySelectorAll('[data-detail]').forEach((b) => b.addEventListener('click', async () => {
       const rec = await api(`/api/beacon/trials/${encodeURIComponent(b.dataset.detail)}`);
