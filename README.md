@@ -59,7 +59,7 @@ Three changes at the OS level would close the channel. Rounding the readings giv
 ```
 beacon/          beacon protocol, video embedding, decoders (blind, content-aware, adaptive)
 receivers/       real-time preprocessing and decoding pipeline used by the dashboard
-generators/      optical code generators (OOK, PAM-4, RGBW, beacon video)
+generators/      generator registry used by the web app (beacon video)
 als_streamer/    reads the light sensor from an Android phone over ADB (SDK or sysfs)
 web_app/         FastAPI dashboard and Beacon Lab: render videos, run trials and campaigns, plot results
 experiments/     analysis scripts, recorded campaigns and every raw trial (see experiments/README.md)

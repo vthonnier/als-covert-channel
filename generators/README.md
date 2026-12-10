@@ -13,12 +13,10 @@ generators/
 ├── base.py              # BaseLuminanceGenerator ABC, FrameData, GenerationResult
 ├── registry.py          # Auto-discovery & dynamic generator registry
 ├── cli.py               # Standalone command-line testing & export utility
-│
-│   # Experimental Generator Implementations:
-├── binary_ook.py        # Binary On-Off Keying (High/Low luminance pulses)
-├── multilevel_pam.py    # 4-Level Pulse Amplitude Modulation (grayscale intensities)
-└── rgbw_stealth.py      # RGBW multi-spectral color keying for multi-channel ALS
+└── beacon_video.py      # Luminance beacon video (FSK / PN-BPSK), see beacon/
 ```
+
+The early visible frame codes (binary OOK, PAM-4, RGBW) were removed in December 2026; their last version is in commit `ce0584e`.
 
 ---
 
@@ -100,19 +98,4 @@ class CustomPulseGenerator(BaseLuminanceGenerator):
 ### List available generators
 ```powershell
 python -m generators.cli --list
-```
-
-### Generate a new random code
-```powershell
-python -m generators.cli --gen binary_ook --new-code
-```
-
-### Render and export an animated GIF for an experiment
-```powershell
-python -m generators.cli --gen binary_ook --code 1011001 --fps 5.0 --export-gif ook_test.gif
-```
-
-### Export individual frames as PNGs
-```powershell
-python -m generators.cli --gen rgbw_color --code RGBWRW --export-dir ./experiment_frames
 ```
