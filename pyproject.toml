@@ -7,6 +7,7 @@ name = "is593-iot-security"
 version = "0.1.0"
 description = "Covert channel from a screen to the ambient light sensor of a phone or smart glasses (KAIST IS593)"
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [
     { name = "Virgile Thonnier", email = "virgile.thonnier@gmail.com" }
