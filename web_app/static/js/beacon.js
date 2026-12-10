@@ -60,7 +60,7 @@
     crf: 'CRF', preset: 'x264 preset', dither: 'Dither', dither_block: 'Dither block (px)', build_reference: 'Reference video',
   };
 
-  // Recommended since the 2026-12-06 batches (docs/RESULTS_2026-12-06b.md): high tones
+  // Recommended since the 2026-12-06 batches (docs/results/2026-12-06b.md): high tones
   // with 10 s slots or PN, and the content-adaptive beacon (boost on dark content,
   // frame placed on the brightest stretch of the clip).
   const ADAPTIVE_ON = { adaptive: 'boost', adaptive_target_luma: 0.3, adaptive_max_pct: 12, adaptive_window_s: 2, start_mode: 'brightest' };
@@ -641,7 +641,7 @@
     { id: 'E16', name: 'E16 fast 8-FSK × 3 repetitions on every clip', base: { ...FAST_REAL, repeats: 3 }, dynamicSource: true, realOnly: true, estSources: 5,
       desc: 'E11 on other content: fast 8-FSK 6 %, frame sent 3 times (85.5 s, soft-combined), every clip, 55 cm, 3 trials. Separates the repetition gain from the brighter BBB segment.',
       sweep: {}, csweep: { distance_cm: [55] }, fixed: { angle_deg: 0, flashlight_level: 0, room_light: 'ambient', cabc: 'off' }, n: 3 },
-    // ---- batch of 2026-12-07 (docs/RESULTS_2026-12-06b.md): confirmation of the
+    // ---- batch of 2026-12-07 (docs/results/2026-12-06b.md): confirmation of the
     // content-adaptive beacon on every clip, n = 5, all 35 cm then all 55 cm.
     { id: 'E17', name: 'E17 PN + adaptive beacon, every clip', base: { ...VIDEO_BASE, ...PRESETS.pn_adaptive, build_reference: true },
       dynamicSource: true, realOnly: true, estSources: 5, batch: true,
