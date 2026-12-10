@@ -1,0 +1,75 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T05:46:11Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "IS593 Final Presentation v2: Screens that talk to your glasses",
+ "order": [
+  "cover",
+  "hook",
+  "camera",
+  "museum",
+  "tv",
+  "flip",
+  "busstop",
+  "route",
+  "precedent",
+  "pipeline",
+  "fskpn",
+  "math",
+  "built",
+  "range",
+  "decoder",
+  "light",
+  "adapthow",
+  "adaptive",
+  "waveform",
+  "speed",
+  "counter",
+  "future",
+  "limits",
+  "conclusion",
+  "refs"
+ ],
+ "cover": "cover",
+ "sections": {
+  "s1": {
+   "description": "Part 1a, story: light lets glasses understand content without a camera.",
+   "start": "cover"
+  },
+  "s2": {
+   "description": "Part 1b, story: the same channel tracks people without consent.",
+   "start": "flip"
+  },
+  "s3": {
+   "description": "Part 2: how the system works and what we built since the update.",
+   "start": "pipeline"
+  },
+  "s4": {
+   "description": "Part 3: results and the improvements behind them.",
+   "start": "range"
+  },
+  "s5": {
+   "description": "Part 4: countermeasures and conclusion.",
+   "start": "counter"
+  }
+ },
+ "faces": {
+  "spectral": {
+   "family": "Spectral",
+   "href": "https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&display=swap"
+  },
+  "inter": {
+   "family": "Inter",
+   "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+  }
+ }
+}
