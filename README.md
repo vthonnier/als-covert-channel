@@ -118,3 +118,7 @@ Videos are not stored in the repository. `experiments/code/fetch_clips.py` downl
 - Y. Liu et al. Imaging Privacy Threats from an Ambient Light Sensor. Science Advances, 2024.
 
 The test films are Big Buck Bunny, Elephants Dream, Sintel and Tears of Steel, © Blender Foundation, CC BY.
+
+## License
+
+The code is under the MIT license. The presentations, reports, figures and recorded measurements are © 2026 Virgile Thonnier and Enzo Mathy and shared for reading and citation. See [LICENSE](LICENSE).
