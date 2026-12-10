@@ -469,12 +469,12 @@ input[type="file"]::file-selector-button {
 .chip.prov { outline: 1px dashed var(--text-faint); outline-offset: -1px; opacity: 0.75; }
 
 /* parameter form (Build) */
-.param-form { display: flex; flex-direction: column; gap: 28px; margin-top: 8px; }
+.param-form { display: flex; flex-direction: column; gap: 28px; margin-top: 28px; }
 .param-form fieldset { border: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; transition: opacity .2s; }
 .param-form fieldset.dimmed { opacity: 0.3; }
 .param-form legend { grid-column: 1 / -1; font-size: 13px; font-weight: 600; color: var(--text); padding: 0; margin-bottom: 0; float: left; width: 100%; }
 .param-form legend + * { clear: both; }
-.param { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); min-width: 0; }
+.param { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-muted); min-width: 0; }
 .param select, .param input { width: 100%; }
 .param input[type="checkbox"] { width: 16px; height: 32px; }
 
@@ -621,3 +621,24 @@ input[type="file"]::file-selector-button {
   .results-chart { height: 280px; }
   .lab-fs-prompt-body { font-size: 18px; }
 }
+
+/* ------------------------------------------------------------------ idle states
+ * When nothing is decoding, the monitors shrink to one quiet line.
+ */
+.lab-monitor:has(#mon-state:not([class*="s-"])) { display: flex; align-items: baseline; gap: 16px; padding-bottom: 20px; }
+.lab-monitor:has(#mon-state:not([class*="s-"])) .mon-col:not(:first-child),
+.lab-monitor:has(#mon-state:not([class*="s-"])) .mon-col:first-child .progress-container { display: none; }
+.lab-monitor:has(#mon-state:not([class*="s-"])) .mon-col:first-child { display: flex; align-items: baseline; gap: 12px; }
+.lab-monitor:has(#mon-state:not([class*="s-"])) .mon-label,
+.lab-monitor:has(#mon-state:not([class*="s-"])) .mon-sub { margin: 0; min-height: 0; }
+.lab-monitor:has(#mon-state:not([class*="s-"])) .mon-state { font-size: 13px; }
+
+.tx-receiver:has(#tx-rx-state:not([class*="s-"])) .progress-container,
+.tx-receiver:has(#tx-rx-state:not([class*="s-"])) .tx-rx-row { display: none; }
+.tx-receiver:has(#tx-rx-state:not([class*="s-"])) .mon-result { color: var(--text-muted); font-size: 13px; }
+.tx-receiver:has(#tx-rx-state:not([class*="s-"])):not(:has(.log-row)) .tx-log-head,
+.tx-receiver:has(#tx-rx-state:not([class*="s-"])):not(:has(.log-row)) .tx-log { display: none; }
+.screen-display:has(.screen-placeholder:not([style*="none"])) { aspect-ratio: 16 / 7; }
+
+/* empty table rows */
+.data-table td[colspan], .data-table td:only-child { color: var(--text-faint); font-family: var(--font-sans); padding: 20px 0; }

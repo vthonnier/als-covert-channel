@@ -47,6 +47,19 @@
     ['Source & encoding', ['source', 'source_start_s', 'gray_level', 'width', 'fps', 'crf', 'preset', 'dither', 'dither_block', 'build_reference']],
   ];
 
+  // Human-readable labels for the Build form (the raw key stays in the tooltip).
+  const LABELS = {
+    scheme: 'Scheme', amplitude_pct: 'Amplitude (%)', id_bits: 'ID bits', checksum: 'Checksum', repeats: 'Repeats',
+    preamble: 'LOCK preamble', lock_freq: 'LOCK tone (Hz)', lock_s: 'LOCK length (s)', lock_amplitude_pct: 'LOCK amplitude (%)',
+    gap_s: 'Gap (s)', lead_s: 'Lead-in (s)', tail_s: 'Tail (s)',
+    freqs: 'Tones (Hz)', slot_s: 'Slot (s)', margin_s: 'Slot margin (s)',
+    chip_rate: 'Chip rate (Hz)', pn_length: 'PN length',
+    adaptive: 'Adaptive gain', adaptive_target_luma: 'Target luma', adaptive_max_pct: 'Max amplitude (%)',
+    adaptive_window_s: 'Window (s)', start_mode: 'Start',
+    source: 'Source', source_start_s: 'Source start (s)', gray_level: 'Gray level', width: 'Width (px)', fps: 'FPS',
+    crf: 'CRF', preset: 'x264 preset', dither: 'Dither', dither_block: 'Dither block (px)', build_reference: 'Reference video',
+  };
+
   // Recommended since the 2026-12-06 batches (docs/RESULTS_2026-12-06b.md): high tones
   // with 10 s slots or PN, and the content-adaptive beacon (boost on dark content,
   // frame placed on the brightest stretch of the clip).
@@ -105,7 +118,7 @@
       const rows = keys.filter((k) => schema[k]).map((k) => {
         const spec = schema[k];
         const v = values[k] !== undefined ? values[k] : spec.default;
-        return `<label class="param" title="${esc(spec.description || '')}"><span>${esc(k)}</span>${inputFor(k, spec, v)}</label>`;
+        return `<label class="param" title="${esc(k)}${spec.description ? ` · ${esc(spec.description)}` : ''}"><span>${esc(LABELS[k] || k)}</span>${inputFor(k, spec, v)}</label>`;
       }).join('');
       return `<fieldset data-group="${esc(title)}"><legend>${esc(title)}</legend>${rows}</fieldset>`;
     }).join('');
@@ -171,7 +184,7 @@
           animation: false, responsive: true, maintainAspectRatio: false, parsing: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { type: 'linear', title: { display: true, text: 't (s)', color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            x: { type: 'linear', title: { display: true, text: 't (s)', color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { display: false }, border: { display: false } },
             y: { title: { display: true, text: 'gain (%)', color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
           },
         },
@@ -1115,7 +1128,7 @@
           tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.raw.y, 3)} (n=${ctx.raw.n}${ctx.raw.sd ? `, sd ${fmt(ctx.raw.sd, 3)}` : ''})` } },
         },
         scales: {
-          x: { type: numericX ? 'linear' : 'category', title: { display: true, text: agg.x, color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+          x: { type: numericX ? 'linear' : 'category', title: { display: true, text: agg.x, color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { display: false }, border: { display: false } },
           y: { min: isRate ? 0 : undefined, max: isRate ? 1 : undefined, title: { display: true, text: metric, color: '#8f8f8f' }, ticks: { color: '#8f8f8f' }, grid: { color: 'rgba(255,255,255,0.06)' } },
         },
       },

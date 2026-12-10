@@ -149,30 +149,33 @@ class ALSChartManager {
         },
         scales: {
           x: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+            grid: { display: false },
+            border: { display: false },
             ticks: {
               color: '#6b6b6b',
               font: { family: 'ui-monospace, monospace', size: 11 },
               maxRotation: 0,
               autoSkip: true,
-              maxTicksLimit: 8
+              maxTicksLimit: 5
             }
           },
           y: {
             title: {
-              display: true,
+              display: false,
               text: 'Preprocessed: Z-Score (σ)',
               color: '#8f8f8f',
               font: { family: 'ui-monospace, monospace', size: 11 }
             },
+            border: { display: false },
             grid: {
               color: (ctx) => (ctx.tick && ctx.tick.value === 0 && this.dataMode === 'processed')
-                ? 'rgba(255, 255, 255, 0.22)'
-                : 'rgba(255, 255, 255, 0.05)'
+                ? 'rgba(255, 255, 255, 0.16)'
+                : 'rgba(255, 255, 255, 0.04)'
             },
             ticks: {
               color: '#6b6b6b',
-              font: { family: 'ui-monospace, monospace', size: 11 }
+              font: { family: 'ui-monospace, monospace', size: 11 },
+              maxTicksLimit: 6, padding: 8
             },
             beginAtZero: !isProc,
             suggestedMin: -2.0,
